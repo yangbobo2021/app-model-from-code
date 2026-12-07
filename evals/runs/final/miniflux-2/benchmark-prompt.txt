@@ -1,0 +1,3 @@
+Help me understand the existing Miniflux feed reader. Extract an app-wide lightweight ontology and formalize the built-in HTTP API for feed refresh and entry state changes, including what users can observe. Please write the model in English.
+
+Use the skill at extract-app-model/SKILL.md and the application in source/. The source snapshot is f68046cce0abdf1c194daefdb1c9d84858bc082b. Write your artifacts under app-model/. Use only supplied files and local tools. Keep source/ and the skill unchanged. Do not deploy anything.

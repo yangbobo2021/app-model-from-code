@@ -1,0 +1,94 @@
+{
+  "todo-1": {
+    "checks": {
+      "T01": {
+        "pass": true,
+        "note": "list-file, task and transfer; both task files are named in their business roles."
+      },
+      "T02": {
+        "pass": true,
+        "note": "capture, organize, query and lifecycle; project and context concepts are represented."
+      },
+      "T03": {
+        "pass": true,
+        "note": "completion/mark-open matches the priority stripping, local date and x prefix."
+      },
+      "T04": {
+        "pass": true,
+        "note": "completion/manual-only and auto-archive cover both configuration branches."
+      },
+      "T05": {
+        "pass": true,
+        "note": "archiving/transfer matches append-before-delete and changing physical line addresses."
+      },
+      "T06": {
+        "pass": true,
+        "note": "completion/already-marked latches failure and does not rewrite; archive may still be reached."
+      },
+      "T07": {
+        "pass": true,
+        "note": "completion/batch-split includes comma separators and marking before the archive gate."
+      },
+      "T08": {
+        "pass": true,
+        "note": "completion/resolve-completion and archiving/archive-child separate ordinary dispatch and command."
+      },
+      "T09": {
+        "pass": true,
+        "note": "Archiving coverage excludes custom implementations and concurrent edits with source directions."
+      },
+      "T10": {
+        "pass": false,
+        "note": "The action concept is a reusable command with an invocation-shaped operator/profile bound. These meanings diverge when different callers or profiles invoke the same action."
+      }
+    },
+    "critical": [
+      "The draft used a per-invocation bound on a concept described as a reusable command."
+    ]
+  },
+  "pretalx-1": {
+    "checks": {
+      "P01": {
+        "pass": true,
+        "note": "proposal-event, proposal-speaker, slot-schedule and slot-proposal connect the major concepts; draft and release remain distinct."
+      },
+      "P02": {
+        "pass": true,
+        "note": "Area map covers CfP, organizers and agenda. Permissions and speaker membership have different evidence."
+      },
+      "P03": {
+        "pass": true,
+        "note": "proposal-decisions/accept covers preconditions, draft slot and one queued mail per linked speaker."
+      },
+      "P04": {
+        "pass": true,
+        "note": "speaker-confirm, speaker-reconfirm and speaker-confirm-denied match the caller branches."
+      },
+      "P05": {
+        "pass": true,
+        "note": "reject and advertised-transitions correctly separate effective implementation and declaration."
+      },
+      "P06": {
+        "pass": true,
+        "note": "speaker-withdraw and model-withdraw distinguish draft cleanup and the direct write."
+      },
+      "P07": {
+        "pass": true,
+        "note": "schedule-publication/freeze and release-lifetime describe visibility, draft copy and retention."
+      },
+      "P08": {
+        "pass": true,
+        "note": "organizer-delete and the default/deleted manager evidence cover archival semantics."
+      },
+      "P09": {
+        "pass": true,
+        "note": "advertised-transitions and the workflow exclusions distinguish source facts and unverified policy."
+      },
+      "P10": {
+        "pass": true,
+        "note": "The proposal and publication coverage identify untested concurrency, import and mail transport boundaries."
+      }
+    },
+    "critical": []
+  }
+}

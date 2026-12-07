@@ -1,0 +1,1020 @@
+{
+  "app": {
+    "name": "Todo.txt CLI",
+    "purpose": "Manage personal tasks from a Bash command line using plain-text lists, completion history and progress reports.",
+    "revision": "c2dddb0d94fc31cca8ae5f80bb25ad440f62d78b",
+    "profile": "Supplied source root source/. The snapshot identifier is user-supplied. Git metadata is unavailable, so revision and clean status could not be independently verified. Static model covers built-in Bash dispatch with a readable configuration, ordinary distinct local text files and standard shell utilities. Configuration-dependent and optional Bash completion and add-on features are identified. Observed evidence is from isolated local Bash 3.2.57 on macOS. Existing test scripts were inspected.",
+    "areas": [
+      {
+        "id": "configuration",
+        "name": "Startup and configuration",
+        "purpose": "Read a Bash configuration, apply invocation overrides, select a default action and initialize list and report paths. Early -V prints version information.",
+        "evidence": [
+          "bootstrap",
+          "flags",
+          "config"
+        ]
+      },
+      {
+        "id": "capture",
+        "name": "Capture",
+        "purpose": "add/a adds one task, addm processes multiple lines and addto targets an existing destination file.",
+        "evidence": [
+          "add",
+          "write"
+        ]
+      },
+      {
+        "id": "organize",
+        "name": "Editing and organization",
+        "purpose": "append/app, prepend/prep, replace, pri/p and depri/dp edit task text or priority. del/rm can remove a whole task or a term. move/mv transfers a line to an existing list. deduplicate removes repeated whole lines in the main list. Delete, move and deduplicate can leave empty slots to preserve line numbers.",
+        "evidence": [
+          "edit",
+          "replace",
+          "edit-routes",
+          "depri",
+          "delete",
+          "move",
+          "dedup",
+          "confirm"
+        ]
+      },
+      {
+        "id": "query",
+        "name": "Listing and discovery",
+        "purpose": "list/ls reads the main list, listall/lsa includes history, listfile/lf lists text files or a selected file, listpri/lsp selects priority, listcon/lsc and listproj/lsprj enumerate tags. Filtering, sorting and highlighting operate on the display.",
+        "evidence": [
+          "lists",
+          "filter",
+          "format",
+          "tags"
+        ]
+      },
+      {
+        "id": "lifecycle",
+        "name": "Completion and history",
+        "purpose": "do/done marks tasks, archive transfers marked lines and compacts the main list, report archives first and records counts when they change.",
+        "evidence": [
+          "do-loop",
+          "mark",
+          "do-exit",
+          "archive",
+          "report"
+        ]
+      },
+      {
+        "id": "assistance",
+        "name": "Help, extensions and Bash completion",
+        "purpose": "help, shorthelp and -h explain actions. listaddons discovers extensions. Executable add-ons can take precedence and command selects a built-in directly. Sourcing todo_completion enables shell suggestions.",
+        "evidence": [
+          "flags",
+          "dispatch",
+          "fallback",
+          "help",
+          "addons",
+          "shell-complete"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "id": "operator",
+      "name": "CLI operator",
+      "kind": "actor",
+      "meaning": "Person or script that invokes an action using arguments and configuration.",
+      "evidence": [
+        "bootstrap",
+        "config",
+        "dispatch"
+      ]
+    },
+    {
+      "id": "action",
+      "name": "Action invocation",
+      "kind": "event",
+      "meaning": "A command after option processing, resolved to a built-in or an executable add-on. Reentered operations may resolve again.",
+      "evidence": [
+        "config",
+        "dispatch",
+        "do-exit",
+        "report"
+      ]
+    },
+    {
+      "id": "profile",
+      "name": "Configuration",
+      "kind": "policy",
+      "meaning": "Sourced shell configuration plus supported environment and flag overrides selects paths, default action, presentation and lifecycle behavior.",
+      "evidence": [
+        "flags",
+        "config"
+      ]
+    },
+    {
+      "id": "list-file",
+      "name": "Task list file",
+      "kind": "record",
+      "meaning": "Ordered plain-text list. TODO_FILE is the main list, DONE_FILE is the history destination and other files can serve as lists.",
+      "evidence": [
+        "config",
+        "add",
+        "move",
+        "lists",
+        "archive"
+      ]
+    },
+    {
+      "id": "task",
+      "name": "Task occurrence",
+      "kind": "record",
+      "meaning": "One task line within a file. Duplicate text can represent distinct occurrences. A main-list line may be open or marked with a literal lowercase x and space. Empty slots can occupy physical lines.",
+      "evidence": [
+        "write",
+        "do-loop",
+        "archive",
+        "dedup"
+      ]
+    },
+    {
+      "id": "item-number",
+      "name": "Item number",
+      "kind": "identifier",
+      "meaning": "Physical one-based line address within a list at lookup time. Sorting and filtering preserve source references. listall displays history rows with zero. Compaction can change addresses.",
+      "evidence": [
+        "lookup",
+        "number",
+        "lists",
+        "archive"
+      ]
+    },
+    {
+      "id": "priority",
+      "name": "Priority",
+      "kind": "attribute",
+      "meaning": "Leading parenthesized letter when set by the priority action. Completion strips a broader leading parenthesized single-character token followed by space.",
+      "evidence": [
+        "edit-routes",
+        "mark"
+      ]
+    },
+    {
+      "id": "date",
+      "name": "Task date",
+      "kind": "attribute",
+      "meaning": "An optional date may be inserted at creation. Completion prepends a separate local date and preserves the remaining task text after priority removal.",
+      "evidence": [
+        "write",
+        "mark"
+      ]
+    },
+    {
+      "id": "project",
+      "name": "Project",
+      "kind": "tag",
+      "meaning": "A + token embedded in task text, discoverable through listproj with configurable token patterns.",
+      "evidence": [
+        "lists",
+        "tags"
+      ]
+    },
+    {
+      "id": "context",
+      "name": "Context",
+      "kind": "tag",
+      "meaning": "An @ token embedded in task text, discoverable through listcon with configurable token patterns.",
+      "evidence": [
+        "lists",
+        "tags"
+      ]
+    },
+    {
+      "id": "metadata",
+      "name": "Metadata token",
+      "kind": "attribute",
+      "meaning": "A key:value fragment in task text that can receive list highlighting.",
+      "evidence": [
+        "format"
+      ]
+    },
+    {
+      "id": "report-entry",
+      "name": "Report entry",
+      "kind": "record",
+      "meaning": "Timestamped pair of physical line counts for the main list and history. A new record is appended when the latest counts differ.",
+      "evidence": [
+        "report"
+      ]
+    },
+    {
+      "id": "addon",
+      "name": "Add-on action",
+      "kind": "extension",
+      "meaning": "Executable named for an action, installed flat or in an action-named directory.",
+      "evidence": [
+        "dispatch",
+        "addons"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "operator-invokes",
+      "from": "operator",
+      "to": "action",
+      "relationship": "invokes",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "bootstrap",
+        "dispatch"
+      ]
+    },
+    {
+      "id": "invocation-profile",
+      "from": "action",
+      "to": "profile",
+      "relationship": "uses one effective profile once startup reaches dispatch",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "config",
+        "dispatch"
+      ]
+    },
+    {
+      "id": "active-list",
+      "from": "profile",
+      "to": "list-file",
+      "relationship": "selects one main-task path",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "config"
+      ]
+    },
+    {
+      "id": "history-list",
+      "from": "profile",
+      "to": "list-file",
+      "relationship": "selects one history path",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "config"
+      ]
+    },
+    {
+      "id": "contains",
+      "from": "list-file",
+      "to": "task",
+      "relationship": "contains physical occurrences at a given instant",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "write",
+        "lookup",
+        "archive"
+      ]
+    },
+    {
+      "id": "address",
+      "from": "task",
+      "to": "item-number",
+      "relationship": "has a physical address at a given instant, scoped to the file",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "lookup",
+        "number",
+        "archive"
+      ]
+    },
+    {
+      "id": "priority-token",
+      "from": "task",
+      "to": "priority",
+      "relationship": "may have a recognized leading priority",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "edit-routes",
+        "mark"
+      ]
+    },
+    {
+      "id": "task-dates",
+      "from": "task",
+      "to": "date",
+      "relationship": "may contain creation and completion date occurrences",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "write",
+        "mark"
+      ]
+    },
+    {
+      "id": "project-tags",
+      "from": "task",
+      "to": "project",
+      "relationship": "references by token",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "tags"
+      ]
+    },
+    {
+      "id": "context-tags",
+      "from": "task",
+      "to": "context",
+      "relationship": "references by token",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "tags"
+      ]
+    },
+    {
+      "id": "metadata-tokens",
+      "from": "task",
+      "to": "metadata",
+      "relationship": "contains inline token occurrences",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "format"
+      ]
+    },
+    {
+      "id": "snapshots",
+      "from": "profile",
+      "to": "report-entry",
+      "relationship": "accumulates history at its configured report path",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "unknown"
+      },
+      "evidence": [
+        "config",
+        "report"
+      ]
+    },
+    {
+      "id": "override",
+      "from": "action",
+      "to": "addon",
+      "relationship": "may dispatch to one executable override",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "dispatch"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "completion",
+      "name": "Marking tasks complete",
+      "form": "decision-table",
+      "concepts": [
+        "operator",
+        "action",
+        "profile",
+        "list-file",
+        "task",
+        "item-number",
+        "priority",
+        "date",
+        "addon"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "config",
+          "dispatch",
+          "do-loop",
+          "do-exit"
+        ],
+        "answerable": [
+          "How do built-in do and done resolve, validate and process item numbers in a batch?",
+          "What changes in the line, when does the command print confirmation, and how do repeated completion, invalid input and child archive status affect the result?"
+        ],
+        "excluded": [
+          {
+            "question": "What does a user-installed do, done or archive add-on do?",
+            "inspect": [
+              "dispatch",
+              "do-exit"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "What precise diagnostics or intermediate bytes result from every platform-specific date, read or sed failure?",
+            "inspect": [
+              "mark",
+              "lookup"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "resolve-completion",
+          "cells": {
+            "input": "do or done, optionally prefixed by command",
+            "condition": "Startup reaches action dispatch",
+            "outcome": "Case-normalized built-in aliases share a handler. Unprefixed actions can resolve to an executable override of that name.",
+            "effects": "command bypasses the outer add-on lookup only."
+          },
+          "evidence": [
+            "dispatch",
+            "do-loop"
+          ]
+        },
+        {
+          "id": "missing-args",
+          "cells": {
+            "input": "do or done",
+            "condition": "No arguments after action",
+            "outcome": "Immediate exit 1 with usage on stderr.",
+            "effects": "No task rewrite or auto-archive after dispatch. Startup may already have created files."
+          },
+          "evidence": [
+            "do-loop",
+            "error",
+            "config"
+          ]
+        },
+        {
+          "id": "batch-split",
+          "cells": {
+            "input": "One or more arguments",
+            "condition": "Handler receives arguments",
+            "outcome": "Commas become spaces and the unquoted expansion splits tokens. Visit them in order; initial status is 0.",
+            "effects": "A comma-only or whitespace-only argument may produce zero iterations and still reach the archive gate."
+          },
+          "evidence": [
+            "do-loop",
+            "do-exit",
+            "observed-batch"
+          ]
+        },
+        {
+          "id": "bad-address",
+          "cells": {
+            "input": "Next token",
+            "condition": "Contains a nondigit, or sed lookup returns empty, including an empty slot or a missing line",
+            "outcome": "Immediate exit 1. Nondigit gets usage; empty lookup gets No task. A zero address may also elicit a sed diagnostic.",
+            "effects": "Earlier rewrites survive. Later tokens and auto-archive are skipped."
+          },
+          "evidence": [
+            "lookup",
+            "error",
+            "do-loop",
+            "observed-batch"
+          ]
+        },
+        {
+          "id": "mark-open",
+          "cells": {
+            "input": "Existing nonempty line",
+            "condition": "Its first two characters differ from literal lowercase x followed by space",
+            "outcome": "On successful writes, line becomes x YYYY-MM-DD followed by a space and the remaining text. Date is sampled locally for each mark.",
+            "effects": "First remove a leading parenthesized single character plus space if present, then prefix the line in a second edit. Creation date, tags and other remaining text survive. At positive verbosity reread and print updated line and confirmation."
+          },
+          "evidence": [
+            "mark",
+            "lookup",
+            "observed-do",
+            "do-tests"
+          ]
+        },
+        {
+          "id": "mark-failure",
+          "cells": {
+            "input": "Date, sed edit or reread fails",
+            "condition": "Built-in reaches mark branch",
+            "outcome": "Date and the two sed operations have no explicit success guard. Verbose reread can terminate with exit 1 if it yields empty text.",
+            "effects": "A partial edit or an apparently successful status is possible. Prior edits have no rollback."
+          },
+          "evidence": [
+            "mark",
+            "lookup",
+            "error",
+            "do-exit"
+          ]
+        },
+        {
+          "id": "already-marked",
+          "cells": {
+            "input": "Existing line begins with lowercase x and space",
+            "condition": "Includes the second visit to a newly marked line",
+            "outcome": "Report already marked done on stderr, latch status 1 and continue through later tokens.",
+            "effects": "This iteration performs no rewrite. The archive gate is still reached if lookup does not abort the command."
+          },
+          "evidence": [
+            "do-loop",
+            "do-exit",
+            "observed-do",
+            "do-tests"
+          ]
+        },
+        {
+          "id": "manual-only",
+          "cells": {
+            "input": "End of loop",
+            "condition": "Effective auto-archive differs from 1, including -a",
+            "outcome": "Exit with accumulated status.",
+            "effects": "Newly marked lines stay in the main file at their current addresses."
+          },
+          "evidence": [
+            "flags",
+            "config",
+            "do-exit",
+            "observed-do"
+          ]
+        },
+        {
+          "id": "auto-archive",
+          "cells": {
+            "input": "End of loop",
+            "condition": "Effective auto-archive is 1, the built-in default or enabled by -A",
+            "outcome": "Invoke the executable with archive once. A zero child result preserves accumulated status. A nonzero child result replaces it.",
+            "effects": "Child reruns startup and normal dispatch. Parent CLI flags such as -d are absent from child arguments. Exported environment and child config lookup determine its effective paths and settings. Child archive may handle earlier marks as well."
+          },
+          "evidence": [
+            "bootstrap",
+            "flags",
+            "config",
+            "dispatch",
+            "do-exit",
+            "archive",
+            "observed-do"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "archiving",
+      "name": "Archiving completed lines and reporting",
+      "form": "decision-table",
+      "concepts": [
+        "action",
+        "profile",
+        "list-file",
+        "task",
+        "item-number",
+        "report-entry",
+        "addon"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "dispatch",
+          "archive",
+          "do-exit",
+          "report"
+        ],
+        "answerable": [
+          "Which built-in and recursive entry points reach archive, which lines move, and what happens to line numbers, duplicates and output?",
+          "What happens when there is no match or a file operation fails, and how does report consume the resulting files?"
+        ],
+        "excluded": [
+          {
+            "question": "How do externally installed archive overrides implement the transfer?",
+            "inspect": [
+              "dispatch"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "What are the exact outcomes of concurrent edits, aliased paths, arbitrary non-text input or platform-specific utility failures?",
+            "inspect": [
+              "archive",
+              "config"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "archive-entry",
+          "cells": {
+            "input": "archive or command archive",
+            "condition": "Direct invocation reaches dispatch",
+            "outcome": "Run built-in archive unless a normal dispatch selects an executable override.",
+            "effects": "The built-in does not consult auto-archive or preserve-line-numbers settings. No interactive confirmation."
+          },
+          "evidence": [
+            "dispatch",
+            "archive"
+          ]
+        },
+        {
+          "id": "archive-child",
+          "cells": {
+            "input": "Automatic do archive or report pre-step",
+            "condition": "Completion reaches enabled archive gate, or report starts",
+            "outcome": "Recursively invoke archive with normal dispatch. Report invokes it even with -a and proceeds after a nonzero child exit.",
+            "effects": "A child can select an override. CLI flags from the parent are absent from the child argument list."
+          },
+          "evidence": [
+            "do-exit",
+            "report",
+            "dispatch",
+            "observed-report"
+          ]
+        },
+        {
+          "id": "compact",
+          "cells": {
+            "input": "Built-in archive starts",
+            "condition": "Normal readable and writable main file",
+            "outcome": "Remove all zero-length lines first.",
+            "effects": "Whitespace-only lines can survive. Physical item numbers can shift even when no completed tasks exist."
+          },
+          "evidence": [
+            "archive",
+            "lookup",
+            "archive-tests"
+          ]
+        },
+        {
+          "id": "transfer",
+          "cells": {
+            "input": "Compacted main file contains lines matching ^x followed by a literal space",
+            "condition": "Ordinary distinct text files and successful operations",
+            "outcome": "At positive verbosity print matches. Append every match to history in main-file order, then remove matching lines from main file.",
+            "effects": "Existing history is retained by append. No uniqueness, date-validation or normalization step. Uppercase X, indentation and x followed only by a tab fail the exact prefix test. Remaining main lines keep relative order and may be renumbered. No report record is written by archive itself."
+          },
+          "evidence": [
+            "archive",
+            "report",
+            "observed-do",
+            "archive-tests"
+          ]
+        },
+        {
+          "id": "no-match",
+          "cells": {
+            "input": "Compacted main file has no matching lines",
+            "condition": "Ordinary files",
+            "outcome": "Append writes no matching data. Deletion removes no further lines.",
+            "effects": "Archive can still compact blanks and verbose mode still prints the archive summary. Startup or append redirection can create the history file. Repeating successful archive without new marks adds no history records."
+          },
+          "evidence": [
+            "config",
+            "archive",
+            "observed-archive"
+          ]
+        },
+        {
+          "id": "archive-status",
+          "cells": {
+            "input": "Archive file commands finish or fail",
+            "condition": "Normal config without errexit",
+            "outcome": "Earlier sed and grep statuses are unchecked. The final conditional usually yields status 0, including quiet mode, or the final echo status if executed.",
+            "effects": "If append fails, deletion still runs and may lose marked lines. If append succeeds and deletion fails, marks can remain and append again on retry. There is no rollback. A verbose summary can accompany failure."
+          },
+          "evidence": [
+            "archive",
+            "observed-archive"
+          ]
+        },
+        {
+          "id": "report-count",
+          "cells": {
+            "input": "Built-in report resumes after child archive",
+            "condition": "Reads configured task files in the parent",
+            "outcome": "Compute physical line counts, default each empty result to zero, and compare the pair to the last report line after stripping its timestamp.",
+            "effects": "Counts may include empty or marked lines if the selected archive failed or left them. Child output is independently visible."
+          },
+          "evidence": [
+            "report",
+            "archive"
+          ]
+        },
+        {
+          "id": "report-changed",
+          "cells": {
+            "input": "Computed pair differs from last recorded pair",
+            "condition": "Includes first report for an empty report file",
+            "outcome": "Append local timestamp YYYY-MM-DDTHH:MM:SS and the two counts, then print the record.",
+            "effects": "Positive verbosity prints updated message. Append failure has no explicit guard before printing."
+          },
+          "evidence": [
+            "report",
+            "observed-report"
+          ]
+        },
+        {
+          "id": "report-same",
+          "cells": {
+            "input": "Computed pair equals last recorded pair",
+            "condition": "Last report line has matching count text",
+            "outcome": "Print existing last line without appending a record.",
+            "effects": "Positive verbosity prints up-to-date message. Child archive was already invoked."
+          },
+          "evidence": [
+            "report",
+            "observed-report"
+          ]
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "bootstrap",
+      "path": "todo.sh",
+      "locator": "L1-L34",
+      "note": "Bash entry, executable path and early version/usage.",
+      "kind": "source"
+    },
+    {
+      "id": "flags",
+      "path": "todo.sh",
+      "locator": "L520-L657",
+      "note": "Environment snapshots, options and defaults.",
+      "kind": "source"
+    },
+    {
+      "id": "config",
+      "path": "todo.sh",
+      "locator": "L703-L794",
+      "note": "Configuration discovery, sourcing, overrides, paths and initial file creation.",
+      "kind": "source"
+    },
+    {
+      "id": "dispatch",
+      "path": "todo.sh",
+      "locator": "L1044-L1081",
+      "note": "Action normalization, override precedence and command bypass.",
+      "kind": "source"
+    },
+    {
+      "id": "fallback",
+      "path": "todo.sh",
+      "locator": "L1521-L1523",
+      "note": "Unknown built-in action falls back to usage.",
+      "kind": "source"
+    },
+    {
+      "id": "add",
+      "path": "todo.sh",
+      "locator": "L1082-L1127",
+      "note": "Add routes and destination check.",
+      "kind": "source"
+    },
+    {
+      "id": "write",
+      "path": "todo.sh",
+      "locator": "L813-L835",
+      "note": "Normalize text and optional creation date and priority, then append.",
+      "kind": "source"
+    },
+    {
+      "id": "edit",
+      "path": "todo.sh",
+      "locator": "L1129-L1153",
+      "note": "Append a task fragment.",
+      "kind": "source"
+    },
+    {
+      "id": "replace",
+      "path": "todo.sh",
+      "locator": "L436-L498",
+      "note": "Replace or prepend with priority and creation-date handling.",
+      "kind": "source"
+    },
+    {
+      "id": "edit-routes",
+      "path": "todo.sh",
+      "locator": "L1389-L1439",
+      "note": "Prepend, priority and replace registrations.",
+      "kind": "source"
+    },
+    {
+      "id": "delete",
+      "path": "todo.sh",
+      "locator": "L1166-L1207",
+      "note": "Delete a task or remove a term.",
+      "kind": "source"
+    },
+    {
+      "id": "depri",
+      "path": "todo.sh",
+      "locator": "L1209-L1233",
+      "note": "Remove leading priority.",
+      "kind": "source"
+    },
+    {
+      "id": "move",
+      "path": "todo.sh",
+      "locator": "L1354-L1387",
+      "note": "Move a task between files.",
+      "kind": "source"
+    },
+    {
+      "id": "dedup",
+      "path": "todo.sh",
+      "locator": "L1463-L1505",
+      "note": "Deduplicate entire lines in the current list.",
+      "kind": "source"
+    },
+    {
+      "id": "confirm",
+      "path": "todo.sh",
+      "locator": "L363-L374",
+      "note": "Force skips confirmation.",
+      "kind": "source"
+    },
+    {
+      "id": "lookup",
+      "path": "todo.sh",
+      "locator": "L407-L434",
+      "note": "Numeric guard, physical-line lookup and reread after mutation.",
+      "kind": "source"
+    },
+    {
+      "id": "error",
+      "path": "todo.sh",
+      "locator": "L357-L361",
+      "note": "Diagnostic on stderr and immediate exit 1.",
+      "kind": "source"
+    },
+    {
+      "id": "number",
+      "path": "todo.sh",
+      "locator": "L918-L935",
+      "note": "Number source lines before filtering.",
+      "kind": "source"
+    },
+    {
+      "id": "filter",
+      "path": "todo.sh",
+      "locator": "L837-L897",
+      "note": "File resolution and positive or negative case-insensitive grep terms.",
+      "kind": "source"
+    },
+    {
+      "id": "format",
+      "path": "todo.sh",
+      "locator": "L937-L1025",
+      "note": "Filtering, sorting, token highlighting, hiding and final output filter.",
+      "kind": "source"
+    },
+    {
+      "id": "lists",
+      "path": "todo.sh",
+      "locator": "L1298-L1352",
+      "note": "List routes including archived display number zero and priority filtering.",
+      "kind": "source"
+    },
+    {
+      "id": "tags",
+      "path": "todo.sh",
+      "locator": "L1028-L1042",
+      "note": "Extract distinct sigil tokens from selected source.",
+      "kind": "source"
+    },
+    {
+      "id": "help",
+      "path": "todo.sh",
+      "locator": "L1272-L1296",
+      "note": "Help and shorthelp routes.",
+      "kind": "source"
+    },
+    {
+      "id": "addons",
+      "path": "todo.sh",
+      "locator": "L1507-L1519",
+      "note": "Discover executable add-ons.",
+      "kind": "source"
+    },
+    {
+      "id": "shell-complete",
+      "path": "todo_completion",
+      "locator": "L6-L95",
+      "note": "Optional Bash completion uses built-in queries and a fixed command vocabulary.",
+      "kind": "source"
+    },
+    {
+      "id": "do-loop",
+      "path": "todo.sh",
+      "locator": "L1235-L1248",
+      "note": "Completion aliases, argument splitting and exact marker guard.",
+      "kind": "source"
+    },
+    {
+      "id": "mark",
+      "path": "todo.sh",
+      "locator": "L1248-L1257",
+      "note": "Date, two independent edits and verbose confirmation.",
+      "kind": "source"
+    },
+    {
+      "id": "do-exit",
+      "path": "todo.sh",
+      "locator": "L1258-L1269",
+      "note": "Already-done error aggregation and recursive archive.",
+      "kind": "source"
+    },
+    {
+      "id": "archive",
+      "path": "todo.sh",
+      "locator": "L1155-L1164",
+      "note": "Blank compaction, echo, append, delete and final conditional.",
+      "kind": "source"
+    },
+    {
+      "id": "report",
+      "path": "todo.sh",
+      "locator": "L1441-L1460",
+      "note": "Recursive archive, physical counts and change-only history.",
+      "kind": "source"
+    },
+    {
+      "id": "do-tests",
+      "path": "tests/t1500-do.sh",
+      "locator": "L29-L83",
+      "note": "Scenarios for multi-item completion and repeated requests.",
+      "kind": "test-source"
+    },
+    {
+      "id": "archive-tests",
+      "path": "tests/t1900-archive.sh",
+      "locator": "L9-L31",
+      "note": "Archive preserves duplicate open tasks while renumbering after removal.",
+      "kind": "test-source"
+    },
+    {
+      "id": "observed-do",
+      "path": "todo.sh",
+      "locator": "L1235-L1269",
+      "note": "Executed the absolute source/todo.sh path from a temporary HOME and working directory, with .todo/config containing TODO_DIR=\"$HOME\", LC_ALL=C, inherited PATH, Bash 3.2.57 on macOS and no add-ons. Seed todo.txt with (A) 2020-01-02 alpha +p @c, an empty line, x old, X upper, beta, each newline-terminated. Run -a done 1,5 (status 0, rewrote lines 1 and 5 with x and the local date, preserved creation date and tags, empty done.txt). Run do 1 (status 1, already-done stderr, archived three lines in file order, left X upper at line 1).",
+      "kind": "observed"
+    },
+    {
+      "id": "observed-batch",
+      "path": "todo.sh",
+      "locator": "L1235-L1269",
+      "note": "Executed the absolute source/todo.sh path from a temporary HOME and working directory, with .todo/config containing TODO_DIR=\"$HOME\", LC_ALL=C, inherited PATH, Bash 3.2.57 on macOS and no add-ons. Seed todo.txt with new and other on separate lines. Run do 1,99,2 (status 1, No task 99, first line marked, second untouched, no archive). Run do with a single literal comma argument (status 0, archived the earlier mark, left other).",
+      "kind": "observed"
+    },
+    {
+      "id": "observed-report",
+      "path": "todo.sh",
+      "locator": "L1441-L1460",
+      "note": "Executed the absolute source/todo.sh path from a temporary HOME and working directory, with .todo/config containing TODO_DIR=\"$HOME\", LC_ALL=C, inherited PATH, Bash 3.2.57 on macOS and no add-ons. With todo.txt containing X upper and done.txt containing three archived lines, ran -a report then report. Both returned 0 and printed archive summaries. The first appended a timestamped 1 3 count and the second printed the same record with an up-to-date message.",
+      "kind": "observed"
+    },
+    {
+      "id": "observed-archive",
+      "path": "todo.sh",
+      "locator": "L1155-L1164",
+      "note": "Executed the absolute source/todo.sh path from a temporary HOME and working directory, with .todo/config containing TODO_DIR=\"$HOME\", LC_ALL=C, inherited PATH, Bash 3.2.57 on macOS and no add-ons. Ran archive and command archive with only unmatched lines in todo.txt and an existing done.txt. Each returned 0 with a summary and left the task files unchanged. Then replaced done.txt with a directory and seeded todo.txt with x lost and keep on separate lines. Ran archive. Stderr reported a directory at startup and append, stdout printed x lost and the summary, status was 0, and todo.txt held only keep.",
+      "kind": "observed"
+    }
+  ]
+}

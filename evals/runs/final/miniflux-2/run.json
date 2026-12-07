@@ -1,0 +1,16 @@
+{
+  "started": "2026-12-07T13:33:21.293637+00:00",
+  "ended": "2026-12-07T13:37:47.814424+00:00",
+  "exit": 0,
+  "source_files": 590,
+  "source_inventory_sha256": "939cfd06fe82f5767863681d062e14bb5a865afc5764636ca6eabe047305bf2a",
+  "checker": 0,
+  "checker_result": {
+    "anchors": 90,
+    "areas": 7,
+    "concepts": 13,
+    "relations": 13,
+    "rows": 52,
+    "workflows": 5
+  }
+}

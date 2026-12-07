@@ -1,0 +1,34 @@
+{
+  "skill": {
+    "SKILL.md": "a04a8f3d75b56c561cbb980e618ccb3c1e275e538a25f31f2ecf971de21d7dc7",
+    "references/model-format.md": "371d4f9a16a0bd1c9c7ae106f211361b8b4c5962db6e5dc1da34eaa7c79552fe",
+    "agents/openai.yaml": "36978d0a8e91d7100370301ab4e8f6315eef0692138a79ae1c45ec9c24f74561",
+    "scripts/check_model.py": "ba535b5d75afcd36a3c64ea0576fa85e1237ecbff8931b3ec5124e7bee087d6e"
+  },
+  "cases_sha256": "6521788b07a3144ca394738ce978c06e5473c47bcacc72bfc779cf572bd21470",
+  "command": [
+    "codex",
+    "exec",
+    "--ephemeral",
+    "--ignore-user-config",
+    "--ignore-rules",
+    "--skip-git-repo-check",
+    "--disable",
+    "apps",
+    "--disable",
+    "plugins",
+    "-c",
+    "sandbox_workspace_write.network_access=false",
+    "-c",
+    "web_search=\"disabled\"",
+    "--model",
+    "gpt-6.2-sol",
+    "-c",
+    "model_reasoning_effort=\"low\"",
+    "--sandbox",
+    "workspace-write",
+    "--json",
+    "-"
+  ],
+  "cli": "codex-cli 0.171.0-alpha.13.2"
+}

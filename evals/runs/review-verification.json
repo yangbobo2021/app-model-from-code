@@ -1,0 +1,18 @@
+{
+  "todo": {
+    "source_files": 71,
+    "verified_extracts": 2
+  },
+  "pretalx": {
+    "source_files": 644,
+    "verified_extracts": 2
+  },
+  "miniflux": {
+    "source_files": 590,
+    "verified_extracts": 2
+  },
+  "tiddlywiki": {
+    "source_files": 8823,
+    "verified_extracts": 2
+  }
+}

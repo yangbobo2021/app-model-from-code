@@ -1,0 +1,1928 @@
+{
+  "app": {
+    "name": "Miniflux",
+    "purpose": "Self-hosted multi-user feed reader for subscribing to upstream publications, tracking reading and playback, and sharing or forwarding articles.",
+    "revision": "f68046cce0abdf1c194daefdb1c9d84858bc082b (supplied snapshot; Git metadata absent, so HEAD and dirty state cannot be independently verified)",
+    "profile": "Source root source/. Default PostgreSQL build with migrations applied, HTTP service enabled, maintenance mode off, native /v1 API. Configured base path may prefix routes. Both supported polling scheduler modes are covered where they change refresh timing. Worker pool exists with or without the periodic scheduler. UI, optional provider settings and compatibility API surfaces are mapped at concept level. Static analysis plus the local unit run cited in unit-run. Native HTTP/DB execution and external delivery remain unverified.",
+    "areas": [
+      {
+        "id": "accounts",
+        "name": "Accounts and access",
+        "purpose": "Readers own subscriptions and preferences. Administrators manage accounts. UI provides sessions, API keys and WebAuthn. OAuth2 provider resolution depends on configuration.",
+        "evidence": [
+          "main",
+          "server",
+          "ui",
+          "oauth",
+          "routes",
+          "auth",
+          "schema-webauthn"
+        ]
+      },
+      {
+        "id": "library",
+        "name": "Subscriptions and organization",
+        "purpose": "Discover and subscribe to feeds, organize them into categories, edit per-feed behavior, and transfer subscriptions using OPML.",
+        "evidence": [
+          "ui",
+          "routes",
+          "discover",
+          "opml",
+          "schema"
+        ]
+      },
+      {
+        "id": "refresh",
+        "name": "Ingestion and maintenance",
+        "purpose": "Fetch and normalize upstream items, schedule checks, preserve reading state, and remove expired history. Daemon scheduling and one-shot CLI refresh are separate entry paths.",
+        "evidence": [
+          "daemon",
+          "scheduler",
+          "cli-refresh",
+          "parser",
+          "processing",
+          "ingest",
+          "archive-run"
+        ]
+      },
+      {
+        "id": "reading",
+        "name": "Reading and media",
+        "purpose": "Browse unread, history, starred, feed, category, tag and search views. Edit or fetch entry content and track playback progression.",
+        "evidence": [
+          "ui",
+          "routes",
+          "entry-observe",
+          "entry-edit",
+          "enclosure-api"
+        ]
+      },
+      {
+        "id": "sharing",
+        "name": "Sharing and integrations",
+        "purpose": "Publish an entry through its share link, save it to configured services, or send new-entry notifications.",
+        "evidence": [
+          "ui",
+          "share",
+          "schema-keys",
+          "save-capability",
+          "send",
+          "push"
+        ]
+      },
+      {
+        "id": "clients",
+        "name": "Machine clients",
+        "purpose": "Native JSON /v1 and compatibility surfaces for Fever and Google Reader. Compatibility access depends on user integration settings.",
+        "evidence": [
+          "server",
+          "routes",
+          "fever",
+          "reader",
+          "schema-integrations"
+        ]
+      },
+      {
+        "id": "operations",
+        "name": "Service operation",
+        "purpose": "CLI starts configured services. HTTP offers health and version endpoints and optional metrics. Maintenance mode intercepts routed requests.",
+        "evidence": [
+          "main",
+          "daemon",
+          "server",
+          "postgres",
+          "sqlite"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "id": "user",
+      "name": "User account",
+      "kind": "actor",
+      "meaning": "One local reader account identified by user ID, with preferences and an administrator flag.",
+      "evidence": [
+        "schema",
+        "account",
+        "auth"
+      ]
+    },
+    {
+      "id": "api-key",
+      "name": "API key",
+      "kind": "credential",
+      "meaning": "One revocable token for one account, with a description and last-used timestamp.",
+      "evidence": [
+        "schema-keys",
+        "auth",
+        "ui"
+      ]
+    },
+    {
+      "id": "session",
+      "name": "User session",
+      "kind": "record",
+      "meaning": "One authenticated browser login session, distinct from transient browser session data used before login.",
+      "evidence": [
+        "session",
+        "ui"
+      ]
+    },
+    {
+      "id": "webauthn",
+      "name": "WebAuthn credential",
+      "kind": "credential",
+      "meaning": "One registered authenticator credential identified by its stored handle and credential ID.",
+      "evidence": [
+        "schema-webauthn",
+        "ui"
+      ]
+    },
+    {
+      "id": "category",
+      "name": "Category",
+      "kind": "entity",
+      "meaning": "One user-owned grouping identified by category ID. Title is unique within owner. Global visibility is configurable.",
+      "evidence": [
+        "schema",
+        "entry-global",
+        "ui"
+      ]
+    },
+    {
+      "id": "feed",
+      "name": "Feed subscription",
+      "kind": "entity",
+      "meaning": "One stored subscription identified by feed ID; feed URL is unique within owner. It belongs to a category and carries fetch settings, upstream validators, timing and failure state. Different accounts can subscribe to the same URL.",
+      "evidence": [
+        "schema",
+        "feed-model",
+        "refresh-start"
+      ]
+    },
+    {
+      "id": "entry",
+      "name": "Entry",
+      "kind": "entity",
+      "meaning": "One feed-local item record identified by entry ID and reconciled using (feed ID, hash). It carries independent status and starred state, dates, article content and tags.",
+      "evidence": [
+        "schema",
+        "schema-star",
+        "entry-model",
+        "entry-write"
+      ]
+    },
+    {
+      "id": "enclosure",
+      "name": "Enclosure",
+      "kind": "entity",
+      "meaning": "One entry attachment identified by enclosure ID, with URL, media metadata and playback progression.",
+      "evidence": [
+        "schema",
+        "schema-enclosure",
+        "enclosure-api"
+      ]
+    },
+    {
+      "id": "feed-icon",
+      "name": "Feed icon",
+      "kind": "artifact",
+      "meaning": "One stored icon image, deduplicated by hash and reusable by subscriptions.",
+      "evidence": [
+        "schema",
+        "icon"
+      ]
+    },
+    {
+      "id": "share-code",
+      "name": "Entry share code",
+      "kind": "identifier",
+      "meaning": "One active nonempty lookup code for a publicly shared entry. Its persisted lookup ends on revocation or physical entry deletion.",
+      "evidence": [
+        "schema-keys",
+        "share",
+        "ui",
+        "share-view"
+      ]
+    },
+    {
+      "id": "integration",
+      "name": "Integration settings",
+      "kind": "record",
+      "meaning": "One settings row keyed by user ID containing provider enablement and connection information for the user.",
+      "evidence": [
+        "schema-integrations",
+        "save-capability",
+        "push"
+      ]
+    },
+    {
+      "id": "opml",
+      "name": "OPML document",
+      "kind": "artifact",
+      "meaning": "One import or export document carrying feed subscriptions and groupings.",
+      "evidence": [
+        "opml",
+        "ui"
+      ]
+    },
+    {
+      "id": "refresh-job",
+      "name": "Refresh job",
+      "kind": "work-item",
+      "meaning": "One selection result naming an owner and feed for an asynchronous refresh attempt. Repeated selections may refer to the same subscription.",
+      "evidence": [
+        "jobs",
+        "pool",
+        "worker"
+      ]
+    },
+    {
+      "id": "tag",
+      "name": "Entry tag",
+      "kind": "attribute",
+      "meaning": "One tag value attached to entries, stored as strings on each entry. Tag queries match case-insensitively.",
+      "evidence": [
+        "entry-write",
+        "tag-source",
+        "ui"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "category-owner",
+      "from": "category",
+      "to": "user",
+      "relationship": "Belongs to one user in normal persisted application data.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema"
+      ]
+    },
+    {
+      "id": "feed-owner",
+      "from": "feed",
+      "to": "user",
+      "relationship": "Belongs to one user in normal persisted application data.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema"
+      ]
+    },
+    {
+      "id": "entry-owner",
+      "from": "entry",
+      "to": "user",
+      "relationship": "Belongs to one user in normal persisted application data.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema",
+        "ingest"
+      ]
+    },
+    {
+      "id": "enclosure-owner",
+      "from": "enclosure",
+      "to": "user",
+      "relationship": "Belongs to one user in normal persisted application data.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema",
+        "entry-write"
+      ]
+    },
+    {
+      "id": "api-key-owner",
+      "from": "api-key",
+      "to": "user",
+      "relationship": "Belongs to one user in normal persisted application data.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema-keys"
+      ]
+    },
+    {
+      "id": "webauthn-owner",
+      "from": "webauthn",
+      "to": "user",
+      "relationship": "Belongs to one user in normal persisted application data.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema-webauthn"
+      ]
+    },
+    {
+      "id": "session-owner",
+      "from": "session",
+      "to": "user",
+      "relationship": "Belongs to one user in normal persisted application data.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "session"
+      ]
+    },
+    {
+      "id": "feed-category",
+      "from": "feed",
+      "to": "category",
+      "relationship": "Subscription is assigned to one category of its owner through supported application writes.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema",
+        "ui"
+      ]
+    },
+    {
+      "id": "entry-feed",
+      "from": "entry",
+      "to": "feed",
+      "relationship": "Item belongs to its ingesting subscription. Hash uniqueness is scoped to that subscription.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema",
+        "ingest"
+      ]
+    },
+    {
+      "id": "enclosure-entry",
+      "from": "enclosure",
+      "to": "entry",
+      "relationship": "Attachment belongs to one persisted item.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema",
+        "entry-write"
+      ]
+    },
+    {
+      "id": "feed-icon-use",
+      "from": "feed",
+      "to": "feed-icon",
+      "relationship": "Current icon under normal store writes. The join table itself allows more than one distinct icon per feed.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schema",
+        "icon"
+      ]
+    },
+    {
+      "id": "entry-sharing",
+      "from": "entry",
+      "to": "share-code",
+      "relationship": "Current active share code. Revocation empties the field and invalidates that lookup.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "schema-keys",
+        "share"
+      ]
+    },
+    {
+      "id": "settings-user",
+      "from": "integration",
+      "to": "user",
+      "relationship": "Settings refer to one account by user ID in application use.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..1"
+      },
+      "evidence": [
+        "schema-integrations",
+        "save-capability"
+      ]
+    },
+    {
+      "id": "job-feed",
+      "from": "refresh-job",
+      "to": "feed",
+      "relationship": "Targets one feed at selection time. The feed may disappear before execution.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "jobs",
+        "worker",
+        "refresh-start"
+      ]
+    },
+    {
+      "id": "entry-tags",
+      "from": "entry",
+      "to": "tag",
+      "relationship": "An entry carries zero or more tag values. A tag value may be reused across entries.",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "tag-source",
+        "entry-write"
+      ]
+    },
+    {
+      "id": "job-user",
+      "from": "refresh-job",
+      "to": "user",
+      "relationship": "Identifies the subscription owner at selection time.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "jobs",
+        "worker"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "api-access",
+      "name": "Native API access and response conventions",
+      "form": "decision-table",
+      "concepts": [
+        "user",
+        "api-key"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "server",
+          "routes",
+          "auth"
+        ],
+        "answerable": [
+          "Which request context and reply conventions apply to the workflow tables?"
+        ],
+        "excluded": [
+          {
+            "question": "Browser sessions and compatibility API authentication behavior.",
+            "inspect": [
+              "ui",
+              "fever",
+              "reader"
+            ]
+          },
+          {
+            "question": "SQLite-tagged builds and maintenance-mode request semantics.",
+            "inspect": [
+              "sqlite",
+              "server"
+            ]
+          }
+        ],
+        "unresolved": []
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "native-prefix",
+          "cells": {
+            "input": "HTTP service with maintenance off",
+            "condition": "Route matches native API",
+            "outcome": "/v1 paths below are relative to the configured base path.",
+            "effects": "CORS applies to matched API requests. A matched OPTIONS preflight returns 200 before authentication."
+          },
+          "evidence": [
+            "server",
+            "routes",
+            "auth"
+          ]
+        },
+        {
+          "id": "token",
+          "cells": {
+            "input": "Matched native API request",
+            "condition": "Nonempty X-Auth-Token",
+            "outcome": "Valid token selects its account. Unknown token returns 401. Store lookup error returns 500.",
+            "effects": "Successful auth attempts to update last login and key last-used time before the business handler. An invalid token terminates authentication even with Basic credentials present."
+          },
+          "evidence": [
+            "auth",
+            "reply"
+          ]
+        },
+        {
+          "id": "basic",
+          "cells": {
+            "input": "Matched native API request",
+            "condition": "No token",
+            "outcome": "Valid Basic credentials select their account. Missing or invalid credentials give 401 with Basic challenge. Error loading the account after password check gives 500.",
+            "effects": "Successful auth attempts to update last login before the business handler."
+          },
+          "evidence": [
+            "auth",
+            "reply"
+          ]
+        },
+        {
+          "id": "response-shape",
+          "cells": {
+            "input": "Business handler response",
+            "condition": "204 or 202, or handled 4xx/500",
+            "outcome": "204 and 202 have empty bodies. Handled errors are JSON with error_message.",
+            "effects": "Accepted work and persisted changes are described individually below."
+          },
+          "evidence": [
+            "reply"
+          ]
+        },
+        {
+          "id": "route-ids",
+          "cells": {
+            "input": "Path IDs",
+            "condition": "Numeric parse fails, overflows, or is negative on unconstrained parameters",
+            "outcome": "Parser supplies zero. The user mark route has a digits-only matcher.",
+            "effects": "Equality-based lookups and optional builder predicates handle zero differently. See entry-lookup-zero."
+          },
+          "evidence": [
+            "routes",
+            "params",
+            "jobs",
+            "entry-query"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "feed-refresh",
+      "name": "Refresh a feed or submit a refresh batch",
+      "form": "decision-table",
+      "concepts": [
+        "user",
+        "category",
+        "feed",
+        "refresh-job",
+        "entry",
+        "enclosure",
+        "feed-icon",
+        "integration"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "routes",
+          "feed-api",
+          "category-refresh",
+          "worker"
+        ],
+        "answerable": [
+          "When does each native PUT return, and which subscriptions are selected?",
+          "What can a caller observe after an unchanged, modified, failed or partially completed refresh?",
+          "When can refresh change entries, attachments, icons, scheduling and external notifications?"
+        ],
+        "excluded": [
+          {
+            "question": "UI force refresh, scheduler and one-shot CLI as separate entry points.",
+            "inspect": [
+              "ui-refresh",
+              "scheduler",
+              "cli-refresh"
+            ]
+          },
+          {
+            "question": "Provider delivery guarantees and detailed parser, filter and proxy algorithms.",
+            "inspect": [
+              "push",
+              "parser",
+              "processing",
+              "refresh-start"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "Exact outcome of concurrent refresh, feed edits or deletion beyond the observed call order and transaction boundaries.",
+            "inspect": [
+              "jobs",
+              "feed-write",
+              "ingest"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "single-lookup",
+          "cells": {
+            "input": "PUT /v1/feeds/{feedID}/refresh",
+            "condition": "Scoped FeedExists is false, including lookup scan error",
+            "outcome": "404.",
+            "effects": "No refresh call."
+          },
+          "evidence": [
+            "feed-api",
+            "feed-exists"
+          ]
+        },
+        {
+          "id": "single-run",
+          "cells": {
+            "input": "Same single-feed PUT",
+            "condition": "FeedExists true",
+            "outcome": "Waits for shared refresh with force=false. Nil returns 204. Returned error gives 500, including disappearance after precheck.",
+            "effects": "Disabled flag, next-check time and parsing-error limit are batch guards. This route bypasses those gates, while normally still respecting the upstream HTTP cache."
+          },
+          "evidence": [
+            "feed-api",
+            "refresh-start",
+            "refresh-end",
+            "jobs"
+          ]
+        },
+        {
+          "id": "batch-select",
+          "cells": {
+            "input": "PUT /v1/feeds/refresh or /v1/categories/{categoryID}/refresh",
+            "condition": "For each feed, owner=caller AND disabled=false AND next_check_at < database now AND (limit<=0 OR error_count<limit). Category route adds exact category_id equality.",
+            "outcome": "Select one job per matching feed. Query or reported scan failure returns 500.",
+            "effects": "No API batch size or explicit ordering. No separate category lookup. Missing or foreign category normally yields zero jobs. A due feed at exactly the error limit is excluded. The configured error limit defaults to 3."
+          },
+          "evidence": [
+            "feed-api",
+            "category-refresh",
+            "jobs",
+            "polling-config"
+          ]
+        },
+        {
+          "id": "batch-accept",
+          "cells": {
+            "input": "Either batch PUT",
+            "condition": "Selection succeeds, including empty result",
+            "outcome": "204 after starting a goroutine to push selected jobs.",
+            "effects": "The in-process channel can wait for a worker. No completion payload or native job lookup route. Selection neither reserves nor deduplicates across requests. Workers invoke the shared handler with force=false without repeating batch eligibility checks."
+          },
+          "evidence": [
+            "feed-api",
+            "category-refresh",
+            "pool",
+            "worker",
+            "refresh-start",
+            "routes",
+            "api-tests"
+          ]
+        },
+        {
+          "id": "refresh-check",
+          "cells": {
+            "input": "Shared refresh",
+            "condition": "Scoped feed lookup succeeds and, for entry-frequency mode, weekly count succeeds",
+            "outcome": "Set checked_at in memory and compute provisional next_check_at. Begin upstream fetch. A lookup/count error exits before fetch.",
+            "effects": "Round-robin starts at configured minimum. Entry-frequency uses configured maximum for a nonpositive weekly estimate, otherwise rounds minutes per week divided by weekly count × factor and clamps to the configured range. Positive upstream hints can raise the interval subject to the scheduler maximum. Weekly frequency is estimated from the publication-date span and number of stored entries in the last week, across statuses."
+          },
+          "evidence": [
+            "refresh-start",
+            "scheduling",
+            "unit-run",
+            "weekly"
+          ]
+        },
+        {
+          "id": "refresh-cache",
+          "cells": {
+            "input": "Upstream request and modification decision",
+            "condition": "IgnoreHTTPCache=false",
+            "outcome": "Use saved ETag and Last-Modified. 304 is unchanged. Otherwise compare nonempty ETag first, then nonempty Last-Modified, otherwise treat as modified.",
+            "effects": "IgnoreHTTPCache=true skips conditional headers and takes the body/parse branch after fetch validation. A matching ETag selects unchanged even when Last-Modified differs."
+          },
+          "evidence": [
+            "refresh-start",
+            "refresh-parse",
+            "remote",
+            "unit-run"
+          ]
+        },
+        {
+          "id": "refresh-fail-record",
+          "cells": {
+            "input": "Transport/HTTP validation failure, duplicate effective URL for same user, parser failure, entry storage failure, or final feed update failure",
+            "condition": "Refresh handler takes localized error branch",
+            "outcome": "Single route returns 500. Batch response has no per-job error.",
+            "effects": "Attempts to persist incremented parsing_error_count, translated message, checked_at and next_check_at. Error-record write failure is ignored. Upstream 429 recalculates delay using Retry-After seconds divided into integer minutes before error persistence. Known zero Content-Length outside 304 is fetch validation failure. The native 500 uses the underlying error, while stored error text is translated using the account language."
+          },
+          "evidence": [
+            "refresh-start",
+            "refresh-parse",
+            "refresh-end",
+            "remote",
+            "feed-write",
+            "scheduling",
+            "locale-error",
+            "reply"
+          ]
+        },
+        {
+          "id": "refresh-fail-body",
+          "cells": {
+            "input": "Response passes initial fetch validation but ReadBody fails",
+            "condition": "Read error, size limit or empty read",
+            "outcome": "Return refresh error.",
+            "effects": "This branch returns before error metadata write or entry ingestion. An empty body detected during read differs from a known zero Content-Length."
+          },
+          "evidence": [
+            "refresh-parse",
+            "remote"
+          ]
+        },
+        {
+          "id": "refresh-unchanged",
+          "cells": {
+            "input": "Upstream response treated as unchanged",
+            "condition": "Final feed update succeeds",
+            "outcome": "Successful refresh.",
+            "effects": "Persist checked_at and next_check_at, reset error fields, and store nonempty returned Last-Modified if present. Skip parse, ingestion, cleanup scheduling, notifications and icon check in this branch."
+          },
+          "evidence": [
+            "refresh-start",
+            "refresh-end",
+            "feed-write"
+          ]
+        },
+        {
+          "id": "refresh-process",
+          "cells": {
+            "input": "Body parses",
+            "condition": "Modified branch",
+            "outcome": "Use max of parsed TTL, Cache-Control max-age and Expires hints for next-check recalculation. Process parsed items before persistence.",
+            "effects": "Apply user/feed filtering and age rules, URL/rewrite/sanitization and optional reading-time calculation. Crawler scrapes new items, using feed content when scrape fails. A processor user lookup error returns early from processing without signaling the caller."
+          },
+          "evidence": [
+            "refresh-parse",
+            "processing",
+            "scheduling",
+            "remote",
+            "entry-age"
+          ]
+        },
+        {
+          "id": "refresh-insert",
+          "cells": {
+            "input": "One processed entry",
+            "condition": "No stored entry with same feed ID/hash",
+            "outcome": "Insert entry and enclosures in one per-entry transaction.",
+            "effects": "Entry starts unread and unstarred, with a new ID and changed_at. It contributes to successful new-entry notification input."
+          },
+          "evidence": [
+            "ingest",
+            "entry-write",
+            "schema",
+            "schema-star"
+          ]
+        },
+        {
+          "id": "refresh-update",
+          "cells": {
+            "input": "One processed entry",
+            "condition": "Same feed ID/hash already stored",
+            "outcome": "Crawler off: update existing source fields and reconcile enclosures. Crawler on: skip existing entry updates for these API invocations.",
+            "effects": "Update preserves ID, status, starred, published_at, changed_at and share code. For a nonempty incoming enclosure list, create new URLs and prune absent URLs. A surviving URL preserves its row and progression. Empty enclosure list skips reconciliation."
+          },
+          "evidence": [
+            "refresh-parse",
+            "ingest",
+            "entry-write",
+            "enclosure-refresh"
+          ]
+        },
+        {
+          "id": "refresh-cleanup",
+          "cells": {
+            "input": "End of successful entry loop",
+            "condition": "Includes empty processed list",
+            "outcome": "Start background deletion of removed entries whose hashes are absent from processed list.",
+            "effects": "Read/unread entries absent upstream are retained. Removed hashes still in the processed list remain suppressed by their status. Once physically deleted, a reappearing hash can be inserted again. Entry removal cascades to enclosures."
+          },
+          "evidence": [
+            "ingest",
+            "schema"
+          ]
+        },
+        {
+          "id": "refresh-effects",
+          "cells": {
+            "input": "Entry loop succeeded in modified branch",
+            "condition": "Any number of new entries",
+            "outcome": "Refresh continues through feed validators, missing-icon check and final feed update.",
+            "effects": "If integrations load and new entries exist, issue async provider fan-out. User enablement gates pushes; ntfy and Pushover also need feed enablement. Cleanup and external delivery may run before or after response. Reset error counter and save metadata on successful final write."
+          },
+          "evidence": [
+            "refresh-end",
+            "push",
+            "feed-write",
+            "icon-check"
+          ]
+        },
+        {
+          "id": "refresh-partial",
+          "cells": {
+            "input": "Modified refresh fails during a later entry or final metadata update",
+            "condition": "Earlier entry transactions already committed",
+            "outcome": "Single route can return 500 after durable entry changes.",
+            "effects": "A failed entry loop exits before scheduling cleanup or pushes. A failed final feed write can follow both task launches and icon work. There is no feed-wide rollback."
+          },
+          "evidence": [
+            "ingest",
+            "refresh-parse",
+            "refresh-end"
+          ]
+        },
+        {
+          "id": "refresh-observe",
+          "cells": {
+            "input": "GET /v1/feeds/{feedID}, GET /v1/feeds, GET /v1/feeds/counters, entry queries",
+            "condition": "Authenticated reader observes current persisted state",
+            "outcome": "Read feed checked_at, next_check_at, parsing_error_count/message, validators and icon; list entries and read/unread counters.",
+            "effects": "These are observations of shared state. They carry no refresh invocation ID and cannot uniquely attribute changes to a particular request."
+          },
+          "evidence": [
+            "feed-read",
+            "feed-model",
+            "counter-query",
+            "entry-observe",
+            "routes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "entry-state",
+      "name": "Read status, bookmarks and history",
+      "form": "decision-table",
+      "concepts": [
+        "user",
+        "feed",
+        "category",
+        "entry",
+        "share-code"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "routes",
+          "entry-api",
+          "mark-user",
+          "mark-category",
+          "mark-feed",
+          "flush-api",
+          "entry-observe"
+        ],
+        "answerable": [
+          "Which rows each native status, bookmark, mark-all or flush request can change, including empty matches.",
+          "How to observe persisted removed state, bookmarks, changed_at and counter changes."
+        ],
+        "excluded": [
+          {
+            "question": "UI auto-mark on view, browser bulk actions and compatibility protocol changes.",
+            "inspect": [
+              "ui",
+              "fever",
+              "reader"
+            ]
+          },
+          {
+            "question": "Feed/category/account deletion and the daemon retention policy beyond the contrast captured here.",
+            "inspect": [
+              "routes",
+              "schema",
+              "archive-run"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "Interleavings of asynchronous flush, archive, refresh cleanup and manual updates.",
+            "inspect": [
+              "flush-write",
+              "archive",
+              "ingest",
+              "status-write"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "status-invalid",
+          "cells": {
+            "input": "PUT /v1/entries with JSON entry_ids and status",
+            "condition": "Decode fails, entry_ids is absent/empty, or status differs from read, unread, removed",
+            "outcome": "400.",
+            "effects": "No entry update."
+          },
+          "evidence": [
+            "entry-api",
+            "entry-model",
+            "validate"
+          ]
+        },
+        {
+          "id": "status-assign",
+          "cells": {
+            "input": "PUT /v1/entries",
+            "condition": "Nonempty integer ID list and valid status",
+            "outcome": "204 after SQL succeeds. SQL error returns 500.",
+            "effects": "Set status and changed_at to database now for each caller-owned matching ID, including a removed row or one already in the requested status. Duplicate IDs act as one match. Foreign and missing IDs are skipped. Zero matches still gives 204. Starred and share code do not gate assignment."
+          },
+          "evidence": [
+            "entry-api",
+            "validate",
+            "status-write",
+            "api-state-tests"
+          ]
+        },
+        {
+          "id": "bookmark",
+          "cells": {
+            "input": "PUT /v1/entries/{entryID}/bookmark",
+            "condition": "Caller-owned entry exists, including status=removed",
+            "outcome": "204 on successful toggle. SQL/affected-row error gives 500.",
+            "effects": "Invert starred and set changed_at. Status stays as stored. Two successful sequential toggles restore the prior starred value."
+          },
+          "evidence": [
+            "entry-api",
+            "bookmark-write",
+            "api-state-tests"
+          ]
+        },
+        {
+          "id": "bookmark-missing",
+          "cells": {
+            "input": "Same bookmark PUT",
+            "condition": "No owned matching ID",
+            "outcome": "500, with nothing has been updated when SQL reports zero rows.",
+            "effects": "No bookmark or status write."
+          },
+          "evidence": [
+            "entry-api",
+            "bookmark-write",
+            "params"
+          ]
+        },
+        {
+          "id": "mark-feed",
+          "cells": {
+            "input": "PUT /v1/feeds/{feedID}/mark-all-as-read",
+            "condition": "Feed lookup succeeds; select caller-owned unread entries matching the route feed ID and published_at strictly before handler time.Now().",
+            "outcome": "204 even if zero qualifying entries. Feed lookup error or absent feed gives 404. Write error gives 500.",
+            "effects": "Qualifying entries become read and changed_at is set. Equality at the cutoff and future publication dates fail the predicate. Update uses the route ID even if the feed lookup omitted a zero ID filter."
+          },
+          "evidence": [
+            "mark-feed",
+            "mark-write",
+            "params",
+            "feed-query"
+          ]
+        },
+        {
+          "id": "mark-category",
+          "cells": {
+            "input": "PUT /v1/categories/{categoryID}/mark-all-as-read",
+            "condition": "Category belongs to caller; joined feed belongs to caller and is in category; status=unread and published_at < handler time.Now()",
+            "outcome": "204 even with zero eligible entries. Lookup or write error gives 500. Missing category gives 404.",
+            "effects": "Set read and changed_at. No visibility, disabled, or starred filter."
+          },
+          "evidence": [
+            "mark-category",
+            "mark-write"
+          ]
+        },
+        {
+          "id": "mark-user",
+          "cells": {
+            "input": "PUT /v1/users/{userID}/mark-all-as-read",
+            "condition": "Digits route ID equals authenticated account",
+            "outcome": "204 after write, including zero affected rows. Unequal ID gives 403 even for an admin. User lookup error gives 404. Write error gives 500.",
+            "effects": "Set all caller unread entries to read and update changed_at. Future-dated or globally hidden entries can qualify here. No published cutoff."
+          },
+          "evidence": [
+            "routes",
+            "mark-user",
+            "mark-write"
+          ]
+        },
+        {
+          "id": "flush-accept",
+          "cells": {
+            "input": "PUT or DELETE /v1/flush-history",
+            "condition": "Authenticated matched request",
+            "outcome": "202 after starting background flush.",
+            "effects": "No selector payload or job receipt. The handler does not consume a later storage error."
+          },
+          "evidence": [
+            "routes",
+            "flush-api",
+            "reply",
+            "flush-test"
+          ]
+        },
+        {
+          "id": "flush-apply",
+          "cells": {
+            "input": "Background flush statement",
+            "condition": "Caller owns entry AND status=read AND starred=false AND share_code empty",
+            "outcome": "Set status=removed and changed_at=database now.",
+            "effects": "Unread, already removed, starred, or shared items are skipped. Physical deletion is handled separately by refresh cleanup. A read item may still be read immediately after 202 if the write is pending."
+          },
+          "evidence": [
+            "flush-write",
+            "flush-api",
+            "ingest"
+          ]
+        },
+        {
+          "id": "archive-context",
+          "cells": {
+            "input": "Scheduled retention outside /v1",
+            "condition": "Age threshold and configured batch limit; eligible status, unstarred and unshared",
+            "outcome": "Selected rows become removed.",
+            "effects": "Uses created_at for age and writes status alone. A change feed filtered by changed_at can miss this transition."
+          },
+          "evidence": [
+            "archive",
+            "archive-run"
+          ]
+        },
+        {
+          "id": "entry-lookup",
+          "cells": {
+            "input": "GET /v1/entries/{entryID} and feed/category-scoped entry GET variants",
+            "condition": "Owned entry matches supplied positive IDs",
+            "outcome": "200 with entry, including persisted removed rows, or 404 for no match. Query failure gives 500.",
+            "effects": "Normal GET is read-only for status/starred. Response includes status, starred, changed_at and enclosures. A later physical delete can turn removed readback into 404."
+          },
+          "evidence": [
+            "entry-observe",
+            "entry-model",
+            "entry-query",
+            "entry-query-scope",
+            "ingest"
+          ]
+        },
+        {
+          "id": "entry-lookup-zero",
+          "cells": {
+            "input": "Native single-entry GET, edit, fetch-content or save handler",
+            "condition": "Parsed entryID=0",
+            "outcome": "Entry query omits ID predicate and asks for one matching owned row.",
+            "effects": "Specific handlers still apply their other scope and status predicates. Feed/category single-entry reads also omit their scope predicate at zero. Equality-based bookmark update uses zero literally."
+          },
+          "evidence": [
+            "params",
+            "entry-query",
+            "entry-get-one",
+            "entry-observe",
+            "entry-edit",
+            "entry-api",
+            "bookmark-write"
+          ]
+        },
+        {
+          "id": "entry-list",
+          "cells": {
+            "input": "GET /v1/entries or scoped collection GET",
+            "condition": "Owned rows satisfying selected filters",
+            "outcome": "200 with total and entries, or validation/storage error.",
+            "effects": "status=removed explicitly selects retained removed records. Omitting status adds no status predicate. starred accepts a parseable bool; changed_before and changed_after use strict time comparisons. Feed counters count read and unread only. Global unread in the browser applies both feed and category visibility and requires unread status. Browser history requires read status."
+          },
+          "evidence": [
+            "entry-observe",
+            "entry-filters",
+            "entry-query",
+            "entry-query-scope",
+            "counter-query",
+            "entry-model",
+            "ui-unread",
+            "ui-history",
+            "entry-global"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "entry-adjacent",
+      "name": "Content, playback and external save",
+      "form": "decision-table",
+      "concepts": [
+        "user",
+        "feed",
+        "entry",
+        "enclosure",
+        "integration"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "routes",
+          "entry-edit",
+          "entry-api",
+          "enclosure-api",
+          "save-status"
+        ],
+        "answerable": [
+          "Which adjacent native API calls persist entry content or playback progression, and what does external save acknowledge?"
+        ],
+        "excluded": [
+          {
+            "question": "Browser share and unshare workflow and detailed third-party delivery outcomes.",
+            "inspect": [
+              "ui",
+              "share",
+              "send"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "Provider-side success, retry and remote item identity.",
+            "inspect": [
+              "send"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "edit-reject",
+          "cells": {
+            "input": "PUT /v1/entries/{entryID} with optional title/content",
+            "condition": "Body decode or supplied empty string validation fails",
+            "outcome": "400.",
+            "effects": "Patch is not applied. Omitted or JSON null fields do not set the corresponding string."
+          },
+          "evidence": [
+            "entry-edit",
+            "validate",
+            "entry-model"
+          ]
+        },
+        {
+          "id": "edit-write",
+          "cells": {
+            "input": "Same edit PUT",
+            "condition": "Owned nonremoved entry and account found",
+            "outcome": "201 with patched entry after write. Missing/removed entry or absent account gives 404. Reported load/write failure gives 500.",
+            "effects": "Patch title and/or content, recalculate reading time when enabled and refresh full-text search vectors. Even an empty patch reaches the write. Status, starred and changed_at are outside this SQL update."
+          },
+          "evidence": [
+            "entry-edit",
+            "entry-model",
+            "edit-write",
+            "entry-query"
+          ]
+        },
+        {
+          "id": "fetch-content",
+          "cells": {
+            "input": "GET /v1/entries/{entryID}/fetch-content",
+            "condition": "Owned nonremoved entry, account and feed found, upstream processing succeeds",
+            "outcome": "200 with content. Truthy update_content requests persistence and returns content with reading_time.",
+            "effects": "Default false fetches without entry write. True uses the same title/content/reading-time/search write as edit and rewrites returned media URLs relative to server routes. Missing data gives 404; reported lookup, processing or write error gives 500."
+          },
+          "evidence": [
+            "entry-edit",
+            "edit-write",
+            "processing"
+          ]
+        },
+        {
+          "id": "save-capability",
+          "cells": {
+            "input": "GET /v1/integrations/status or POST /v1/entries/{entryID}/save",
+            "condition": "HasSaveEntry checks enabled save-capable providers, returning false on scan error",
+            "outcome": "Status GET reports has_integrations for this predicate. Save returns 400 if false, before entry lookup.",
+            "effects": "A provider that only receives some new-entry pushes does not by itself imply save capability."
+          },
+          "evidence": [
+            "save-status",
+            "entry-api",
+            "save-capability",
+            "push"
+          ]
+        },
+        {
+          "id": "save-dispatch",
+          "cells": {
+            "input": "POST /v1/entries/{entryID}/save",
+            "condition": "Save capability true and owned nonremoved entry found, integration lookup succeeds",
+            "outcome": "202 after starting SendEntry. Missing/removed entry gives 404. Reported entry/settings lookup error gives 500.",
+            "effects": "Dispatch to enabled providers. No local status, bookmark or changed_at update and no delivery result in response."
+          },
+          "evidence": [
+            "entry-api",
+            "send",
+            "entry-query",
+            "api-state-tests"
+          ]
+        },
+        {
+          "id": "progression",
+          "cells": {
+            "input": "PUT /v1/enclosures/{enclosureID} with media_progression",
+            "condition": "JSON decodes, value >=0, and enclosure is owned",
+            "outcome": "204 after storage succeeds. Invalid decode/negative returns 400. Missing/foreign gives 404. Reported DB error gives 500.",
+            "effects": "Persist the supplied progression, including zero (also the omitted value). Observe via GET /v1/enclosures/{enclosureID} or entry enclosure payload. No entry row update."
+          },
+          "evidence": [
+            "enclosure-api",
+            "enclosure-write",
+            "enclosure-validation",
+            "entry-observe"
+          ]
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "main",
+      "path": "main.go",
+      "locator": "func main()",
+      "note": "Executable delegates to CLI bootstrap.",
+      "kind": "source"
+    },
+    {
+      "id": "daemon",
+      "path": "internal/cli/daemon.go",
+      "locator": "L23-L44",
+      "note": "Worker pool, optional scheduler, HTTP and metrics.",
+      "kind": "source"
+    },
+    {
+      "id": "server",
+      "path": "internal/http/server/httpd.go",
+      "locator": "func setupHandler",
+      "note": "Base path, maintenance middleware and registered surfaces.",
+      "kind": "source"
+    },
+    {
+      "id": "routes",
+      "path": "internal/api/api.go",
+      "locator": "L25-L79",
+      "note": "Native /v1 route inventory and middleware order.",
+      "kind": "source"
+    },
+    {
+      "id": "auth",
+      "path": "internal/api/middleware.go",
+      "locator": "L23-L163",
+      "note": "CORS, token precedence, Basic fallback and successful-authentication bookkeeping.",
+      "kind": "source"
+    },
+    {
+      "id": "reply",
+      "path": "internal/http/response/json/json.go",
+      "locator": "func NoContent",
+      "note": "JSON response helpers and error_message envelope.",
+      "kind": "source"
+    },
+    {
+      "id": "params",
+      "path": "internal/http/request/params.go",
+      "locator": "func RouteInt64Param",
+      "note": "Invalid and negative route integers resolve to zero.",
+      "kind": "source"
+    },
+    {
+      "id": "ui",
+      "path": "internal/ui/ui.go",
+      "locator": "func Serve",
+      "note": "UI route inventory.",
+      "kind": "source"
+    },
+    {
+      "id": "oauth",
+      "path": "internal/ui/oauth2_redirect.go",
+      "locator": "func (h *handler) oauth2Redirect",
+      "note": "Resolves configured provider.",
+      "kind": "source"
+    },
+    {
+      "id": "fever",
+      "path": "internal/fever/handler.go",
+      "locator": "func Serve",
+      "note": "Fever compatibility router and authentication middleware.",
+      "kind": "source"
+    },
+    {
+      "id": "reader",
+      "path": "internal/googlereader/handler.go",
+      "locator": "func Serve",
+      "note": "Google Reader compatibility routes.",
+      "kind": "source"
+    },
+    {
+      "id": "schema",
+      "path": "internal/database/migrations.go",
+      "locator": "L22-L121",
+      "note": "Core PostgreSQL identities, defaults, foreign keys and uniqueness.",
+      "kind": "source"
+    },
+    {
+      "id": "schema-integrations",
+      "path": "internal/database/migrations.go",
+      "locator": "L159-L174",
+      "note": "Integration settings keyed by user ID.",
+      "kind": "source"
+    },
+    {
+      "id": "schema-keys",
+      "path": "internal/database/migrations.go",
+      "locator": "L335-L352",
+      "note": "API key constraints and share-code uniqueness.",
+      "kind": "source"
+    },
+    {
+      "id": "schema-webauthn",
+      "path": "internal/database/migrations.go",
+      "locator": "CREATE TABLE webauthn_credentials",
+      "note": "Credential handle, unique credential ID and user binding.",
+      "kind": "source"
+    },
+    {
+      "id": "schema-star",
+      "path": "internal/database/migrations.go",
+      "locator": "ADD COLUMN starred",
+      "note": "Bookmark defaults false.",
+      "kind": "source"
+    },
+    {
+      "id": "schema-enclosure",
+      "path": "internal/database/migrations.go",
+      "locator": "CREATE UNIQUE INDEX enclosures_user_entry_url_unique_idx",
+      "note": "Enclosure deduplication index.",
+      "kind": "source"
+    },
+    {
+      "id": "account",
+      "path": "internal/storage/user.go",
+      "locator": "func (s *Storage) CreateUser",
+      "note": "Account setup and defaults.",
+      "kind": "source"
+    },
+    {
+      "id": "session",
+      "path": "internal/storage/user_session.go",
+      "locator": "func (s *Storage) CreateUserSessionFromUsername",
+      "note": "Authenticated user session records and lifecycle.",
+      "kind": "source"
+    },
+    {
+      "id": "icon",
+      "path": "internal/storage/icon.go",
+      "locator": "func (s *Storage) StoreFeedIcon",
+      "note": "Reuses icon by hash and replaces feed association in transaction.",
+      "kind": "source"
+    },
+    {
+      "id": "jobs",
+      "path": "internal/storage/batch.go",
+      "locator": "L21-L89",
+      "note": "Exact batch predicates and job selection.",
+      "kind": "source"
+    },
+    {
+      "id": "pool",
+      "path": "internal/worker/pool.go",
+      "locator": "L16-L34",
+      "note": "In-process unbuffered worker channel.",
+      "kind": "source"
+    },
+    {
+      "id": "worker",
+      "path": "internal/worker/worker.go",
+      "locator": "L23-L47",
+      "note": "Calls shared refresh with force=false.",
+      "kind": "source"
+    },
+    {
+      "id": "scheduler",
+      "path": "internal/cli/scheduler.go",
+      "locator": "func runScheduler",
+      "note": "Periodic job selection and submission.",
+      "kind": "source"
+    },
+    {
+      "id": "cli-refresh",
+      "path": "internal/cli/refresh_feeds.go",
+      "locator": "feedHandler.RefreshFeed",
+      "note": "CLI batch entry calls the same refresh routine.",
+      "kind": "source"
+    },
+    {
+      "id": "ui-refresh",
+      "path": "internal/ui/feed_refresh.go",
+      "locator": "func (h *handler) refreshFeed",
+      "note": "Browser refresh can pass force; not the native API.",
+      "kind": "source"
+    },
+    {
+      "id": "postgres",
+      "path": "internal/database/postgresql.go",
+      "locator": "L1-L30",
+      "note": "Default database build path.",
+      "kind": "source"
+    },
+    {
+      "id": "sqlite",
+      "path": "internal/database/sqlite.go",
+      "locator": "L1-L26",
+      "note": "Build-tag-selected alternative.",
+      "kind": "source"
+    },
+    {
+      "id": "feed-api",
+      "path": "internal/api/feed.go",
+      "locator": "L53-L95",
+      "note": "Single and all-feed native refresh handlers.",
+      "kind": "source"
+    },
+    {
+      "id": "category-refresh",
+      "path": "internal/api/category.go",
+      "locator": "L136-L163",
+      "note": "Category refresh uses batch filters and skips separate category existence lookup.",
+      "kind": "source"
+    },
+    {
+      "id": "feed-exists",
+      "path": "internal/storage/feed.go",
+      "locator": "func (s *Storage) FeedExists",
+      "note": "Boolean scoped lookup ignores scan error.",
+      "kind": "source"
+    },
+    {
+      "id": "refresh-start",
+      "path": "internal/reader/handler/handler.go",
+      "locator": "L189-L279",
+      "note": "Load, schedule, conditional fetch, rate limiting and fetch/URL failures.",
+      "kind": "source"
+    },
+    {
+      "id": "refresh-parse",
+      "path": "internal/reader/handler/handler.go",
+      "locator": "L281-L349",
+      "note": "Body read, parse, timing hints, entry processing and persistence.",
+      "kind": "source"
+    },
+    {
+      "id": "refresh-end",
+      "path": "internal/reader/handler/handler.go",
+      "locator": "L351-L399",
+      "note": "Async notifications, icon, validators, final feed metadata.",
+      "kind": "source"
+    },
+    {
+      "id": "remote",
+      "path": "internal/reader/fetcher/response_handler.go",
+      "locator": "L41-L223",
+      "note": "Validator precedence, body read limits, and upstream failure mapping.",
+      "kind": "source"
+    },
+    {
+      "id": "scheduling",
+      "path": "internal/model/feed.go",
+      "locator": "L98-L150",
+      "note": "Error state and next-check calculations.",
+      "kind": "source"
+    },
+    {
+      "id": "processing",
+      "path": "internal/reader/processor/processor.go",
+      "locator": "L30-L141",
+      "note": "Filter, process, scrape and sanitize parsed entries.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-write",
+      "path": "internal/storage/entry.go",
+      "locator": "L94-L226",
+      "note": "Entry creation and refresh updates by feed/hash.",
+      "kind": "source"
+    },
+    {
+      "id": "ingest",
+      "path": "internal/storage/entry.go",
+      "locator": "L253-L327",
+      "note": "Per-entry commits and asynchronous removed-entry cleanup.",
+      "kind": "source"
+    },
+    {
+      "id": "enclosure-refresh",
+      "path": "internal/storage/enclosure.go",
+      "locator": "L147-L204",
+      "note": "Refresh enclosure insert and pruning guards.",
+      "kind": "source"
+    },
+    {
+      "id": "feed-write",
+      "path": "internal/storage/feed.go",
+      "locator": "L329-L449",
+      "note": "Full feed update and dedicated error update.",
+      "kind": "source"
+    },
+    {
+      "id": "feed-read",
+      "path": "internal/api/feed.go",
+      "locator": "L162-L220",
+      "note": "Feed and counters observations.",
+      "kind": "source"
+    },
+    {
+      "id": "counter-query",
+      "path": "internal/storage/feed_query_builder.go",
+      "locator": "e.status IN ($2, $3)",
+      "note": "Read and unread counter scope.",
+      "kind": "source"
+    },
+    {
+      "id": "feed-model",
+      "path": "internal/model/feed.go",
+      "locator": "L25-L80",
+      "note": "Observable feed fields and counter envelope.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-model",
+      "path": "internal/model/entry.go",
+      "locator": "L10-L92",
+      "note": "Entry fields and mutation request shapes.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-api",
+      "path": "internal/api/entry.go",
+      "locator": "L169-L230",
+      "note": "Status, bookmark and external-save handlers.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-edit",
+      "path": "internal/api/entry.go",
+      "locator": "L232-L349",
+      "note": "Title/content edit and optional fetch-content persistence.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-observe",
+      "path": "internal/api/entry.go",
+      "locator": "L24-L167",
+      "note": "Exact-ID and filtered collection routes.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-filters",
+      "path": "internal/api/entry.go",
+      "locator": "func configureFilters",
+      "note": "Changed-time, published-time, starred and search filters.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-query",
+      "path": "internal/storage/entry_query_builder.go",
+      "locator": "L114-L176",
+      "note": "ID guard and status filter construction.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-query-scope",
+      "path": "internal/storage/entry_query_builder.go",
+      "locator": "conditions: []string{\"e.user_id = $1\"}",
+      "note": "Base entry scope.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-get-one",
+      "path": "internal/storage/entry_query_builder.go",
+      "locator": "func (e *EntryQueryBuilder) GetEntry()",
+      "note": "One-result lookup with enclosures.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-global",
+      "path": "internal/storage/entry_query_builder.go",
+      "locator": "func (e *EntryQueryBuilder) WithGloballyVisible",
+      "note": "Visibility predicate.",
+      "kind": "source"
+    },
+    {
+      "id": "validate",
+      "path": "internal/validator/entry.go",
+      "locator": "L12-L52",
+      "note": "Request status enum, nonempty list and patch validation.",
+      "kind": "source"
+    },
+    {
+      "id": "status-write",
+      "path": "internal/storage/entry.go",
+      "locator": "L369-L377",
+      "note": "Assignment and changed_at, no affected row check.",
+      "kind": "source"
+    },
+    {
+      "id": "bookmark-write",
+      "path": "internal/storage/entry.go",
+      "locator": "L423-L441",
+      "note": "Toggle, changed_at and zero-row error.",
+      "kind": "source"
+    },
+    {
+      "id": "flush-write",
+      "path": "internal/storage/entry.go",
+      "locator": "L443-L460",
+      "note": "Read, unstarred, unshared eligibility.",
+      "kind": "source"
+    },
+    {
+      "id": "flush-api",
+      "path": "internal/api/entry.go",
+      "locator": "func (h *handler) flushHistory",
+      "note": "Asynchronous history flush.",
+      "kind": "source"
+    },
+    {
+      "id": "mark-user",
+      "path": "internal/api/user.go",
+      "locator": "L113-L131",
+      "note": "Self-only guard and handler response.",
+      "kind": "source"
+    },
+    {
+      "id": "mark-category",
+      "path": "internal/api/category.go",
+      "locator": "L78-L99",
+      "note": "Category mark guard and application clock cutoff.",
+      "kind": "source"
+    },
+    {
+      "id": "mark-feed",
+      "path": "internal/api/feed.go",
+      "locator": "L139-L160",
+      "note": "Feed mark guard and application clock cutoff.",
+      "kind": "source"
+    },
+    {
+      "id": "mark-write",
+      "path": "internal/storage/entry.go",
+      "locator": "L462-L569",
+      "note": "User, feed and category mark predicates.",
+      "kind": "source"
+    },
+    {
+      "id": "edit-write",
+      "path": "internal/storage/entry.go",
+      "locator": "L72-L91",
+      "note": "Content write and full text vectors.",
+      "kind": "source"
+    },
+    {
+      "id": "save-capability",
+      "path": "internal/storage/integration.go",
+      "locator": "func (s *Storage) HasSaveEntry",
+      "note": "Save capability predicates and false on query/scan error.",
+      "kind": "source"
+    },
+    {
+      "id": "save-status",
+      "path": "internal/api/user.go",
+      "locator": "L133-L150",
+      "note": "API capability observation.",
+      "kind": "source"
+    },
+    {
+      "id": "send",
+      "path": "internal/integration/integration.go",
+      "locator": "func SendEntry",
+      "note": "External save provider fan-out.",
+      "kind": "source"
+    },
+    {
+      "id": "push",
+      "path": "internal/integration/integration.go",
+      "locator": "func PushEntries",
+      "note": "Settings-dependent new-entry notification routes.",
+      "kind": "source"
+    },
+    {
+      "id": "enclosure-api",
+      "path": "internal/api/enclosure.go",
+      "locator": "L16-L79",
+      "note": "Read and progression write ownership and responses.",
+      "kind": "source"
+    },
+    {
+      "id": "enclosure-validation",
+      "path": "internal/validator/enclosure.go",
+      "locator": "func ValidateEnclosureUpdateRequest",
+      "note": "Nonnegative media progression.",
+      "kind": "source"
+    },
+    {
+      "id": "enclosure-write",
+      "path": "internal/storage/enclosure.go",
+      "locator": "func (s *Storage) UpdateEnclosure",
+      "note": "Persists media progression from loaded enclosure.",
+      "kind": "source"
+    },
+    {
+      "id": "archive",
+      "path": "internal/storage/entry.go",
+      "locator": "L329-L367",
+      "note": "Age-based removal eligibility.",
+      "kind": "source"
+    },
+    {
+      "id": "archive-run",
+      "path": "internal/cli/cleanup_tasks.go",
+      "locator": "store.ArchiveEntries",
+      "note": "Daemon retention task.",
+      "kind": "source"
+    },
+    {
+      "id": "share",
+      "path": "internal/storage/entry.go",
+      "locator": "func (s *Storage) EntryShareCode",
+      "note": "Share code assignment and unsharing in adjacent method.",
+      "kind": "source"
+    },
+    {
+      "id": "opml",
+      "path": "internal/api/opml.go",
+      "locator": "func (h *handler) exportFeeds",
+      "note": "Subscription transfer handlers.",
+      "kind": "source"
+    },
+    {
+      "id": "discover",
+      "path": "internal/api/subscription.go",
+      "locator": "func (h *handler) discoverSubscriptions",
+      "note": "Feed discovery handler.",
+      "kind": "source"
+    },
+    {
+      "id": "parser",
+      "path": "internal/reader/parser/parser.go",
+      "locator": "func ParseFeed",
+      "note": "Feed format parsing entry.",
+      "kind": "source"
+    },
+    {
+      "id": "api-tests",
+      "path": "internal/api/api_integration_test.go",
+      "locator": "L1647-L1695",
+      "note": "Refresh tests exercise client response with configured service/feed. No worker completion assertion. Integration suite inspected only.",
+      "kind": "test-source"
+    },
+    {
+      "id": "api-state-tests",
+      "path": "internal/api/api_integration_test.go",
+      "locator": "L2440-L2616",
+      "note": "Status and bookmark readback, local content edit and no-integration save rejection. Inspected only.",
+      "kind": "test-source"
+    },
+    {
+      "id": "flush-test",
+      "path": "internal/api/api_integration_test.go",
+      "locator": "func TestFlushHistoryEndpoint",
+      "note": "Existing test reads read/removed lists after issuing flush. The handler launches an asynchronous statement, so immediate readback is not guaranteed. Inspected only.",
+      "kind": "test-source"
+    },
+    {
+      "id": "unit-run",
+      "path": "internal/model/feed_test.go",
+      "locator": "func TestFeedScheduleNextCheckRoundRobinDefault",
+      "note": "From source/: env GOCACHE=\"$(mktemp -d)\" GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local go test ./internal/model ./internal/validator ./internal/reader/fetcher ./internal/http/response/json — all four packages passed using Go 1.25.7 darwin/arm64. Unit coverage includes scheduling, status validation, cache decisions and HTTP response helpers. No live native API or database assertions.",
+      "kind": "observed"
+    },
+    {
+      "id": "weekly",
+      "path": "internal/storage/feed.go",
+      "locator": "func (s *Storage) WeeklyFeedEntryCount",
+      "note": "Estimates weekly frequency from count and span of publication dates in the last week, across statuses. Zero/one item or a zero span yields zero.",
+      "kind": "source"
+    },
+    {
+      "id": "feed-query",
+      "path": "internal/storage/feed_query_builder.go",
+      "locator": "func (f *FeedQueryBuilder) WithFeedID",
+      "note": "Adds ID predicate only for positive values.",
+      "kind": "source"
+    },
+    {
+      "id": "icon-check",
+      "path": "internal/reader/icon/checker.go",
+      "locator": "func (c *IconChecker) CreateFeedIconIfMissing",
+      "note": "Refresh skips existing icon and handles icon errors internally.",
+      "kind": "source"
+    },
+    {
+      "id": "entry-age",
+      "path": "internal/reader/processor/processor.go",
+      "locator": "func isRecentEntry",
+      "note": "Optional age filtering before refresh storage.",
+      "kind": "source"
+    },
+    {
+      "id": "tag-source",
+      "path": "internal/storage/entry_query_builder.go",
+      "locator": "func (e *EntryQueryBuilder) WithTags",
+      "note": "Entries store tag strings, with case-insensitive filtering.",
+      "kind": "source"
+    },
+    {
+      "id": "polling-config",
+      "path": "internal/config/options.go",
+      "locator": "L31-L41",
+      "note": "Default polling mode, bounds, worker count and parsing-error limit.",
+      "kind": "source"
+    },
+    {
+      "id": "locale-error",
+      "path": "internal/locale/error.go",
+      "locator": "func (l *LocalizedErrorWrapper) Error()",
+      "note": "Original error for HTTP and translated message for persisted feed state.",
+      "kind": "source"
+    },
+    {
+      "id": "share-view",
+      "path": "internal/ui/share.go",
+      "locator": "func (h *handler) sharedEntry",
+      "note": "Public code lookup and cached response.",
+      "kind": "source"
+    },
+    {
+      "id": "ui-unread",
+      "path": "internal/ui/unread_entries.go",
+      "locator": "func (h *handler) showUnreadPage",
+      "note": "Global unread view requires unread status and globally visible feed/category.",
+      "kind": "source"
+    },
+    {
+      "id": "ui-history",
+      "path": "internal/ui/history_entries.go",
+      "locator": "func (h *handler) showHistoryPage",
+      "note": "History filters by read status.",
+      "kind": "source"
+    }
+  ]
+}

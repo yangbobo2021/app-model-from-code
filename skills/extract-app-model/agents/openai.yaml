@@ -1,0 +1,4 @@
+interface:
+  display_name: "Extract App Model"
+  short_description: "Extract an app ontology and core workflows"
+  default_prompt: "Use $extract-app-model to map this app and model its core workflows from source."

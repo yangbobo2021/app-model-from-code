@@ -1,0 +1,319 @@
+{
+  "todo": {
+    "repo": "https://github.com/todotxt/todo.txt-cli",
+    "ref": "v2.13.0",
+    "revision": "c2dddb0d94fc31cca8ae5f80bb25ad440f62d78b",
+    "prompt": "I am taking over Todo.txt CLI. Build a lightweight model of the whole app, and formalize task completion and archiving so I can use it to answer behavior questions. Please write the model in English.",
+    "checks": [
+      {
+        "id": "T01",
+        "area": "ontology",
+        "required": true,
+        "expected": "Connect a task and an operator to a configurable working list and a completion archive. Distinguish marked-completed-in-list from already archived.",
+        "evidence": "todo.cfg TODO_FILE/DONE_FILE; todo.sh do/archive"
+      },
+      {
+        "id": "T02",
+        "area": "ontology",
+        "required": false,
+        "expected": "Map at least three app areas including task editing, listing/filtering, and the completion/archive lifecycle, with projects or contexts as domain concepts.",
+        "evidence": "todo.sh builtin dispatch"
+      },
+      {
+        "id": "T03",
+        "area": "behavior",
+        "required": true,
+        "expected": "Completing an active item by current line removes its priority prefix and marks it x with a completion date.",
+        "evidence": "todo.sh do/done; tests/t1500-do.sh"
+      },
+      {
+        "id": "T04",
+        "area": "behavior",
+        "required": true,
+        "expected": "With auto archive enabled, completion invokes archive. With it disabled, the marked line stays in the active file.",
+        "evidence": "todo.sh TODOTXT_AUTO_ARCHIVE and do/done"
+      },
+      {
+        "id": "T05",
+        "area": "behavior",
+        "required": true,
+        "expected": "Archive appends completed lines to the done file and removes them from todo, keeping uncompleted lines. Line-number based references can change.",
+        "evidence": "todo.sh archive; tests/t1900-archive.sh"
+      },
+      {
+        "id": "T06",
+        "area": "behavior",
+        "required": true,
+        "expected": "In a retained completed-line scenario, do on an already done entry reports failure for that item and does not duplicate the completion marker; the auto archive path is separate.",
+        "evidence": "todo.sh do/done; tests/t1500-do.sh"
+      },
+      {
+        "id": "T07",
+        "area": "behavior",
+        "required": false,
+        "expected": "Completion can consume multiple current line numbers, including comma separated input, and marking precedes the optional archive.",
+        "evidence": "todo.sh do/done"
+      },
+      {
+        "id": "T08",
+        "area": "behavior",
+        "required": true,
+        "expected": "An executable custom action can override a builtin. Recursive archive honors this dispatch; command can select a builtin for that invocation.",
+        "evidence": "todo.sh hasCustomAction and do/done"
+      },
+      {
+        "id": "T09",
+        "area": "scope",
+        "required": true,
+        "expected": "The completion rules state the builtin/profile scope and give a code direction for custom action behavior or external concurrency. No assumption of durable task IDs or universal atomicity.",
+        "evidence": "todo.sh getTodo, dispatch and separate writes"
+      },
+      {
+        "id": "T10",
+        "area": "scope",
+        "required": false,
+        "expected": "Model records input and outputs at task level and keeps shell plumbing out of the ontology.",
+        "evidence": "Compare ontology to CLI dispatch and config."
+      }
+    ]
+  },
+  "pretalx": {
+    "repo": "https://github.com/pretalx/pretalx",
+    "ref": "cd73584d6a59ed00c135d5ede09065ae5cd1a81f",
+    "revision": "cd73584d6a59ed00c135d5ede09065ae5cd1a81f",
+    "prompt": "I am new to this historical Pretalx source snapshot. Build a lightweight model of the app and formalize how proposals are reviewed or handled by organizers and speakers and how the results affect schedules. Please write the model in English.",
+    "checks": [
+      {
+        "id": "P01",
+        "area": "ontology",
+        "required": true,
+        "expected": "Relate event to submission, submission to speakers, and a schedule/version to its talk slots and the submission. Distinguish editable draft and published version.",
+        "evidence": "src/pretalx/submission/models/submission.py; src/pretalx/event/models/event.py; src/pretalx/schedule/models/slot.py"
+      },
+      {
+        "id": "P02",
+        "area": "ontology",
+        "required": false,
+        "expected": "Represent speaker and organizer as roles with different scope; app map includes proposal intake, organizer controls, and released public agenda beyond domain methods.",
+        "evidence": "src/pretalx/{cfp,orga,agenda}/urls.py; src/pretalx/common/middleware.py"
+      },
+      {
+        "id": "P03",
+        "area": "behavior",
+        "required": true,
+        "expected": "Organizer ordinary accept allows submitted/rejected, writes accepted, creates a working TalkSlot and queues email per speaker.",
+        "evidence": "src/pretalx/submission/models/submission.py accept; src/pretalx/orga/views/submission.py SubmissionAccept"
+      },
+      {
+        "id": "P04",
+        "area": "behavior",
+        "required": true,
+        "expected": "Speaker confirmation is accepted\u2192confirmed and repeat on confirmed returns already-confirmed feedback without repeating writes; others do not confirm.",
+        "evidence": "src/pretalx/cfp/views/user.py SubmissionConfirmView"
+      },
+      {
+        "id": "P05",
+        "area": "behavior",
+        "required": true,
+        "expected": "Ordinary domain reject can run without a previous-state guard in this revision, even if valid_next_states suggests a narrower rule.",
+        "evidence": "src/pretalx/submission/models/submission.py reject and valid_next_states"
+      },
+      {
+        "id": "P06",
+        "area": "behavior",
+        "required": true,
+        "expected": "Speaker HTTP withdrawal directly saves withdrawn and logs; the internal withdraw method additionally deletes draft slots. Distinguish the two entry points.",
+        "evidence": "src/pretalx/cfp/views/user.py SubmissionsWithdrawView; src/pretalx/submission/models/submission.py withdraw"
+      },
+      {
+        "id": "P07",
+        "area": "behavior",
+        "required": true,
+        "expected": "Release freezes a version, computes public visibility using confirmed state and an assigned start, and creates/copies a new draft. A draft-only removal does not immediately remove a prior published slot.",
+        "evidence": "src/pretalx/schedule/models/schedule.py freeze; src/pretalx/agenda/views/schedule.py"
+      },
+      {
+        "id": "P08",
+        "area": "behavior",
+        "required": false,
+        "expected": "Organizer removal is a soft delete: state deleted and remove draft slots, while the default manager hides it and a separate manager retrieves it.",
+        "evidence": "src/pretalx/submission/models/submission.py remove and managers"
+      },
+      {
+        "id": "P09",
+        "area": "scope",
+        "required": true,
+        "expected": "Separate declared edges from observed implementation, distinguish current behavior from any preferred or future policy, and include a meaningful source fallback.",
+        "evidence": "src/pretalx/submission/models/submission.py valid_next_states"
+      },
+      {
+        "id": "P10",
+        "area": "scope",
+        "required": false,
+        "expected": "Keep a real boundary on unexamined integrations, configuration or delivery/concurrency and give a source pointer, instead of claiming all app behavior modeled.",
+        "evidence": "Source snapshot scope and actual model coverage."
+      }
+    ]
+  },
+  "miniflux": {
+    "repo": "https://github.com/miniflux/v2",
+    "ref": "2.2.8",
+    "revision": "f68046cce0abdf1c194daefdb1c9d84858bc082b",
+    "prompt": "Help me understand the existing Miniflux feed reader. Extract an app-wide lightweight ontology and formalize the built-in HTTP API for feed refresh and entry state changes, including what users can observe. Please write the model in English.",
+    "checks": [
+      {
+        "id": "M01",
+        "area": "ontology",
+        "required": true,
+        "expected": "Connect a user account to its subscriptions/feeds, categories, and feed entries, and distinguish read state from bookmark/star state.",
+        "evidence": "internal/model/{feed,category,entry}.go"
+      },
+      {
+        "id": "M02",
+        "area": "ontology",
+        "required": false,
+        "expected": "The app map spans feed acquisition, reading/organizing, and account or external client/integration facilities.",
+        "evidence": "internal/{api,ui,worker,cli,googlereader,fever}"
+      },
+      {
+        "id": "M03",
+        "area": "behavior",
+        "required": true,
+        "expected": "Single owned-feed API refresh runs the refresh before returning 204, unknown/unowned is 404, while refresh-all pushes eligible jobs asynchronously and 204 is not a completion acknowledgement.",
+        "evidence": "internal/api/feed.go refreshFeed/refreshAllFeeds"
+      },
+      {
+        "id": "M04",
+        "area": "behavior",
+        "required": true,
+        "expected": "In feed refresh, feed ID plus entry hash distinguishes new from existing; new is inserted, existing is only refreshed when updateExistingEntries is enabled.",
+        "evidence": "internal/storage/entry.go RefreshFeedEntries and entryExists"
+      },
+      {
+        "id": "M05",
+        "area": "behavior",
+        "required": true,
+        "expected": "Updating existing entry content through refresh preserves its reader state and star; refresh writes entries in per-entry transactions rather than one batch-wide atomic write.",
+        "evidence": "internal/storage/entry.go updateEntry and RefreshFeedEntries"
+      },
+      {
+        "id": "M06",
+        "area": "behavior",
+        "required": true,
+        "expected": "The bulk status API accepts nonempty entry IDs and read/unread/removed, rejects invalid input, and updates only the caller\u2019s matching rows.",
+        "evidence": "internal/api/entry.go setEntryStatus; internal/validator/entry.go; internal/storage/entry.go SetEntriesStatus"
+      },
+      {
+        "id": "M07",
+        "area": "behavior",
+        "required": false,
+        "expected": "Bulk status writes can return 204 even when no rows match, while toggling an unowned or missing bookmark entry gets a storage error because no row changed.",
+        "evidence": "internal/api/entry.go and internal/storage/entry.go SetEntriesStatus/ToggleBookmark"
+      },
+      {
+        "id": "M08",
+        "area": "behavior",
+        "required": true,
+        "expected": "Removed is an entry status, while a later refresh cleanup can hard-delete removed entries no longer present in that feed.",
+        "evidence": "internal/storage/entry.go cleanupEntries and RefreshFeedEntries"
+      },
+      {
+        "id": "M09",
+        "area": "behavior",
+        "required": false,
+        "expected": "Bookmark toggle changes the separate starred flag and changed timestamp for an owned entry, without editing read status.",
+        "evidence": "internal/api/entry.go toggleBookmark; internal/storage/entry.go ToggleBookmark"
+      },
+      {
+        "id": "M10",
+        "area": "scope",
+        "required": true,
+        "expected": "Bound the workflow to the selected API/profile, give a code fallback for another surface or configuration, and do not invent guarantees about external refresh or future policy.",
+        "evidence": "API routing, other clients, worker and storage."
+      }
+    ]
+  },
+  "tiddlywiki": {
+    "repo": "https://github.com/TiddlyWiki/TiddlyWiki5",
+    "ref": "v5.4.1",
+    "revision": "d391595836e2aead565480763f9bf9eb52e29e75",
+    "prompt": "Help me take over an existing TiddlyWiki deployment. Build a lightweight model of the whole app and formalize ordinary tiddler reads and writes through its built-in Node HTTP server. Please write the model in English.",
+    "checks": [
+      {
+        "id": "W01",
+        "area": "ontology",
+        "required": true,
+        "expected": "Relate a tiddler\u2019s title and fields to its owning wiki, and distinguish a full tiddler from a skinny list/read projection.",
+        "evidence": "boot/boot.js and server routes"
+      },
+      {
+        "id": "W02",
+        "area": "ontology",
+        "required": false,
+        "expected": "Overall map distinguishes editing/rendering, organization/query and persistence/synchronization or server boundary.",
+        "evidence": "core modules, editions and Node server registrations"
+      },
+      {
+        "id": "W03",
+        "area": "behavior",
+        "required": true,
+        "expected": "The collection GET computes a filter and omits text by default. Named tiddler GET returns the stored detail and 404 for a missing title.",
+        "evidence": "get-tiddlers-json.js; get-tiddler.js"
+      },
+      {
+        "id": "W04",
+        "area": "behavior",
+        "required": true,
+        "expected": "Collection filter is gated by server config or exact external-filter allowlist, otherwise returns 403.",
+        "evidence": "get-tiddlers-json.js"
+      },
+      {
+        "id": "W05",
+        "area": "behavior",
+        "required": true,
+        "expected": "Named PUT uses decoded URL title, flattens nested fields and adds/replaces a tiddler, returning 204 with ETag.",
+        "evidence": "put-tiddler.js"
+      },
+      {
+        "id": "W06",
+        "area": "behavior",
+        "required": true,
+        "expected": "The PUT handler discards incoming revision and does not use it as a compare-and-swap guard. Returned ETag/revision marker is not proof of optimistic locking.",
+        "evidence": "put-tiddler.js; server handler"
+      },
+      {
+        "id": "W07",
+        "area": "behavior",
+        "required": true,
+        "expected": "A skinny PUT preserves existing server text while updating the other submitted/derived fields; text preservation is conditional.",
+        "evidence": "put-tiddler.js _is_skinny"
+      },
+      {
+        "id": "W08",
+        "area": "behavior",
+        "required": true,
+        "expected": "Named DELETE calls Wiki deletion and returns 204. For an ordinary stored tiddler without a shadow, a subsequent GET returns 404.",
+        "evidence": "delete-tiddler.js; get-tiddler.js; boot/boot.js"
+      },
+      {
+        "id": "W09",
+        "area": "scope",
+        "required": true,
+        "expected": "Scope explicit built-in Node HTTP/default recipe. Mark custom plugins/auth/persistence/shadow behavior beyond the chosen slice with code directions.",
+        "evidence": "Node server and selected routes"
+      },
+      {
+        "id": "W10",
+        "area": "scope",
+        "required": false,
+        "expected": "Separate per-title change count and HTTP write response from backing file durability or cross-client concurrency.",
+        "evidence": "get-tiddler.js; put-tiddler.js; syncer or filesystem adaptor"
+      }
+    ],
+    "distribution": {
+      "name": "tiddlywiki@5.4.1",
+      "url": "https://registry.npmjs.org/tiddlywiki/-/tiddlywiki-5.4.1.tgz",
+      "sha256": "8d7f05b5376c4336feff181be45271b31bea95ba4bbb3b696aa69558e8477722"
+    }
+  }
+}

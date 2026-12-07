@@ -1,0 +1,3 @@
+I am new to this historical Pretalx source snapshot. Build a lightweight model of the app and formalize how proposals are reviewed or handled by organizers and speakers and how the results affect schedules. Please write the model in English.
+
+Use the skill at extract-app-model/SKILL.md and the application in source/. The source snapshot is cd73584d6a59ed00c135d5ede09065ae5cd1a81f. Write your artifacts under app-model/. Use only supplied files and local tools. Keep source/ and the skill unchanged. Do not deploy anything.

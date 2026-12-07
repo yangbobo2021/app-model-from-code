@@ -1,0 +1,45 @@
+{
+  "todo": {
+    "marked_without_archive": 2,
+    "repeat_exit": 1,
+    "manual_archive_kept_open_items": true,
+    "auto_archive_custom_action_ran": true,
+    "explicit_builtin_archived": true
+  },
+  "tiddlywiki": {
+    "missing_before": 404,
+    "put": 204,
+    "etag_present": true,
+    "default_list_omits_text": true,
+    "unapproved_filter": 403,
+    "stale_revision_skinny_update_preserved_text": true,
+    "delete": 204,
+    "missing_after": 404
+  },
+  "miniflux": {
+    "new_entry_unread": true,
+    "owned_bulk_status": 204,
+    "bookmark": 204,
+    "invalid_status": 400,
+    "unowned_bulk_did_not_mutate_entry": 204,
+    "unowned_bookmark": 500,
+    "unowned_refresh": 404,
+    "single_refresh": 204,
+    "same_entry_kept_read_and_starred": true,
+    "content_changed_on_refresh": true,
+    "removed_entry_no_longer_in_feed_was_physically_cleaned": true
+  },
+  "pretalx": {
+    "source_revision": "cd73584d6a59ed00c135d5ede09065ae5cd1a81f",
+    "ordinary_reject_of_confirmed_executed": true,
+    "rejection_queued_mail": 1,
+    "speaker_withdraw_entry_status": "withdrawn",
+    "speaker_withdraw_left_draft_slots": 1,
+    "published_calendar_visibility": {
+      "publicBefore": true,
+      "publicDuringDraft": true,
+      "publicAfterRelease": false,
+      "publishedSlotPreserved": true
+    }
+  }
+}

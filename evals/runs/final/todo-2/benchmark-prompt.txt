@@ -1,0 +1,3 @@
+I am taking over Todo.txt CLI. Build a lightweight model of the whole app, and formalize task completion and archiving so I can use it to answer behavior questions. Please write the model in English.
+
+Use the skill at extract-app-model/SKILL.md and the application in source/. The source snapshot is c2dddb0d94fc31cca8ae5f80bb25ad440f62d78b. Write your artifacts under app-model/. Use only supplied files and local tools. Keep source/ and the skill unchanged. Do not deploy anything.

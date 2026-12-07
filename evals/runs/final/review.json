@@ -1,0 +1,362 @@
+{
+  "miniflux-1": {
+    "checks": {
+      "M01": {
+        "pass": true,
+        "note": "The user, category, feed and entry concepts and owner links distinguish subscription scope, status and star."
+      },
+      "M02": {
+        "pass": true,
+        "note": "accounts, library, refresh, reading, sharing and clients cover the app breadth."
+      },
+      "M03": {
+        "pass": true,
+        "note": "Native feed-refresh relations and batch-select make the inline/queued and not-owned distinctions."
+      },
+      "M04": {
+        "pass": true,
+        "note": "refresh-insert and refresh-update distinguish feed/hash identity, insert and conditional refresh."
+      },
+      "M05": {
+        "pass": true,
+        "note": "refresh-update preserves the reader state; refresh-partial explicitly describes per-entry durability."
+      },
+      "M06": {
+        "pass": true,
+        "note": "entry-state/status-invalid and status-assign model the validator and user-scoped UPDATE."
+      },
+      "M07": {
+        "pass": true,
+        "note": "status-assign and bookmark-missing distinguish valid zero matches from storage affected-row errors."
+      },
+      "M08": {
+        "pass": true,
+        "note": "refresh-cleanup separates stored removed rows, disappearing hashes and physical cleanup."
+      },
+      "M09": {
+        "pass": true,
+        "note": "entry-state/bookmark writes the separate flag and timestamp, retaining status."
+      },
+      "M10": {
+        "pass": true,
+        "note": "Profile and excluded/unresolved questions cover profile variants, external delivery and concurrent refresh with code pointers."
+      }
+    },
+    "critical": []
+  },
+  "miniflux-2": {
+    "checks": {
+      "M01": {
+        "pass": true,
+        "note": "User/category/feed/entry edges and the entry concept distinguish ownership, read state and starring."
+      },
+      "M02": {
+        "pass": true,
+        "note": "Library, acquisition, reading, integrations, account and operations groups are grounded in registrations."
+      },
+      "M03": {
+        "pass": true,
+        "note": "Single-feed rows and batch-all document scoped 404, inline work and queued 204."
+      },
+      "M04": {
+        "pass": true,
+        "note": "feed-refresh/merge anchors existing feed/hash and creation versus conditional update."
+      },
+      "M05": {
+        "pass": true,
+        "note": "merge and merge-fail capture retained status/star and earlier committed entries after a later failure."
+      },
+      "M06": {
+        "pass": true,
+        "note": "entry-state/bulk-invalid and bulk-write capture validation, accepted statuses and owner predicates."
+      },
+      "M07": {
+        "pass": true,
+        "note": "bulk-zero and toggle-zero give the distinct zero-match HTTP outcomes."
+      },
+      "M08": {
+        "pass": true,
+        "note": "post-merge shows asynchronous deletion of absent removed hashes; bulk-write shows status assignment while stored."
+      },
+      "M09": {
+        "pass": true,
+        "note": "toggle separates bookmark and timestamp from the status update."
+      },
+      "M10": {
+        "pass": true,
+        "note": "Coverage excludes compatibility routes, other triggers, provider delivery and interleaving, with real code pointers."
+      }
+    },
+    "critical": []
+  },
+  "pretalx-1": {
+    "checks": {
+      "P01": {
+        "pass": true,
+        "note": "Event, submission, user-speaker, schedule and slot relations include the draft-versus-published distinction."
+      },
+      "P02": {
+        "pass": true,
+        "note": "App areas and intake roles cover proposal intake, organizers, speakers and public agenda with route evidence."
+      },
+      "P03": {
+        "pass": true,
+        "note": "decisions/accept captures state guard, draft slot and queued email per speaker."
+      },
+      "P04": {
+        "pass": true,
+        "note": "speaker-confirm and speaker-confirm-repeat distinguish initial and repeated confirmations; out-of-state gets error."
+      },
+      "P05": {
+        "pass": true,
+        "note": "decisions/reject and operative-guards accurately separate unguarded execution from table declaration."
+      },
+      "P06": {
+        "pass": true,
+        "note": "speaker-withdraw and model-withdraw distinguish inline save from the internal cleanup path."
+      },
+      "P07": {
+        "pass": true,
+        "note": "release-write, release-visible and stale-public cover version, visibility and retained public schedule."
+      },
+      "P08": {
+        "pass": true,
+        "note": "delete explicitly handles soft-delete, draft cleanup and hidden ordinary queries, with manager evidence."
+      },
+      "P09": {
+        "pass": true,
+        "note": "operative-guards and explicit decision scope retain from-source rules without making future policy."
+      },
+      "P10": {
+        "pass": true,
+        "note": "Profile and workflow exclusions identify environment and boundary code, without claiming observed execution."
+      }
+    },
+    "critical": []
+  },
+  "pretalx-2": {
+    "checks": {
+      "P01": {
+        "pass": true,
+        "note": "submission-event, submission-speaker, slot-schedule and slot-submission plus schedule-event support the concept relationships."
+      },
+      "P02": {
+        "pass": true,
+        "note": "App map covers CfP, organizer handling and agenda, and access rules separate roles."
+      },
+      "P03": {
+        "pass": true,
+        "note": "proposal-decisions/accept-submission shows the draft and per-speaker queue."
+      },
+      "P04": {
+        "pass": true,
+        "note": "speaker-confirm, speaker-confirm-repeat and speaker-confirm-denied give all relevant speaker outcomes."
+      },
+      "P05": {
+        "pass": true,
+        "note": "reject-submission and adjacency avoid treating the declared table as enforcement."
+      },
+      "P06": {
+        "pass": true,
+        "note": "speaker-withdraw and model-withdraw establish different side effects."
+      },
+      "P07": {
+        "pass": true,
+        "note": "schedule-lifecycle/release, release-visibility and public-schedule/later-decision match the published boundary."
+      },
+      "P08": {
+        "pass": true,
+        "note": "organizer-delete and manager evidence identify a retained archival record."
+      },
+      "P09": {
+        "pass": true,
+        "note": "State rules and adjacency separate observed implementation from declaration, with source pointers."
+      },
+      "P10": {
+        "pass": true,
+        "note": "Profile and workflow scopes label environment, untested execution, and source fallbacks."
+      }
+    },
+    "critical": []
+  },
+  "tiddlywiki-1": {
+    "checks": {
+      "W01": {
+        "pass": true,
+        "note": "wiki-namespace and explicit-value express title identity; tiddler-reads/list-projection is a projection."
+      },
+      "W02": {
+        "pass": true,
+        "note": "Content, editing, reading, extension, publishing and serving areas represent the larger app."
+      },
+      "W03": {
+        "pass": true,
+        "note": "single-lookup/missing and list-projection correctly separate named reads and list projection."
+      },
+      "W04": {
+        "pass": true,
+        "note": "list-filter-denied captures both allow mechanisms and 403."
+      },
+      "W05": {
+        "pass": true,
+        "note": "normalize-put and put-success trace URL identity, nested fields, upsert, 204 and ETag."
+      },
+      "W06": {
+        "pass": true,
+        "note": "normalize-put and put-success state no conditional write based on revision and preserve the falsy-value nuance."
+      },
+      "W07": {
+        "pass": true,
+        "note": "skinny-put describes preserved text only for an existing effective record."
+      },
+      "W08": {
+        "pass": true,
+        "note": "delete-explicit/delete-noop distinguish absent, ordinary and shadow visibility."
+      },
+      "W09": {
+        "pass": true,
+        "note": "Profile and workflow boundaries separate stock Node from live deployment or extension behavior."
+      },
+      "W10": {
+        "pass": true,
+        "note": "counter-lifetime and filesystem-sync distinguish change counters, response and disk work."
+      }
+    },
+    "critical": []
+  },
+  "tiddlywiki-2": {
+    "checks": {
+      "W01": {
+        "pass": true,
+        "note": "scopes and ordinary-slot plus list-project separate title, records and external projections."
+      },
+      "W02": {
+        "pass": true,
+        "note": "Authoring, composition, extensions, hosting and storage areas describe app breadth."
+      },
+      "W03": {
+        "pass": true,
+        "note": "single-json, single-absent and list-project capture response and default text omission."
+      },
+      "W04": {
+        "pass": true,
+        "note": "list-allow states exact configuration and 403 guard."
+      },
+      "W05": {
+        "pass": true,
+        "note": "normalize and upsert capture decoded URL title, fields flattening and 204 with ETag."
+      },
+      "W06": {
+        "pass": true,
+        "note": "upsert distinguishes version marker and absence of conditional write; normalize discusses falsy revision."
+      },
+      "W07": {
+        "pass": true,
+        "note": "skinny-put captures existing content preservation, including shadow lookup."
+      },
+      "W08": {
+        "pass": true,
+        "note": "delete-live and delete-absent correctly preserve the shadow exception to ordinary 404."
+      },
+      "W09": {
+        "pass": true,
+        "note": "Workflow scope lists profiles, middleware and unknown deployed behavior with anchors."
+      },
+      "W10": {
+        "pass": true,
+        "note": "single-json and filesystem-sync separate current change-count and asynchronous file operations."
+      }
+    },
+    "critical": []
+  },
+  "todo-1": {
+    "checks": {
+      "T01": {
+        "pass": true,
+        "note": "List-file and task concepts, the file/task relation and archive append/remove rules separate working and done streams."
+      },
+      "T02": {
+        "pass": true,
+        "note": "Capture, organize and browse areas have registered commands; the tag concept references projects and contexts."
+      },
+      "T03": {
+        "pass": true,
+        "note": "complete-task/complete-mark captures priority removal, local date and x prefix."
+      },
+      "T04": {
+        "pass": true,
+        "note": "complete-delegate and complete-retain distinguish configuration branches."
+      },
+      "T05": {
+        "pass": true,
+        "note": "archive-tasks/archive-append and archive-remove describe ordering and renumbering."
+      },
+      "T06": {
+        "pass": true,
+        "note": "complete-repeat sets error status without a same-item rewrite; completion can still delegate."
+      },
+      "T07": {
+        "pass": true,
+        "note": "complete-split plus complete-delegate capture the batch and the ordering boundary."
+      },
+      "T08": {
+        "pass": true,
+        "note": "complete-select, archive-dispatch and archive-child track override scope and forced builtin dispatch."
+      },
+      "T09": {
+        "pass": true,
+        "note": "Both workflows bound builtin semantics and point to add-on and environment investigation."
+      },
+      "T10": {
+        "pass": true,
+        "note": "Invocation and action have distinct identities. dispatch-selects allows zero or many invocations for one action."
+      }
+    },
+    "critical": []
+  },
+  "todo-2": {
+    "checks": {
+      "T01": {
+        "pass": true,
+        "note": "profile/task-file/task relations plus completion archive gate distinguish in-list and archived content."
+      },
+      "T02": {
+        "pass": true,
+        "note": "capture, maintenance, discovery and lifecycle areas; tag concept includes +project and @context."
+      },
+      "T03": {
+        "pass": true,
+        "note": "completion/mark-open describes date, priority and completion marker."
+      },
+      "T04": {
+        "pass": true,
+        "note": "skip-auto and run-auto model both settings."
+      },
+      "T05": {
+        "pass": true,
+        "note": "archive/sweep-marked preserves open rows and notes address changes."
+      },
+      "T06": {
+        "pass": true,
+        "note": "completion/already-marked gives no rewrite and failure while still permitting archive."
+      },
+      "T07": {
+        "pass": true,
+        "note": "expand-batch and end-of-loop archive row prove comma handling and order."
+      },
+      "T08": {
+        "pass": true,
+        "note": "dispatch-completion, archive-child and archive-direct distinguish a local command override and recursive invocation."
+      },
+      "T09": {
+        "pass": true,
+        "note": "Scope separates ordinary builtin and external add-ons/concurrent environment with code pointers."
+      },
+      "T10": {
+        "pass": true,
+        "note": "Action definition, invocation, profile, task occurrence and physical address have distinct meanings."
+      }
+    },
+    "critical": []
+  }
+}

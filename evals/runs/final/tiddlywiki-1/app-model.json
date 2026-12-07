@@ -1,0 +1,1759 @@
+{
+  "app": {
+    "name": "TiddlyWiki 5",
+    "purpose": "A nonlinear personal web notebook for authoring, linking, organizing, querying and publishing reusable units of content called tiddlers.",
+    "revision": "Supplied snapshot d391595836e2aead565480763f9bf9eb52e29e75 (package 5.4.1). Source root source/. The supplied directory has no Git metadata for independent revision or dirty-state verification.",
+    "profile": "App-wide map covers the browser single-file wiki, Node CLI, and basic client/server edition. Detailed workflows cover a single Node wiki with built-in routes, default bag and recipe URL names, stock core configuration and the filesystem adaptor supplied by editions/server. Named listen options and relevant wiki settings are described where they change these operations. There is no deployed configuration in the supplied evidence.",
+    "areas": [
+      {
+        "id": "content",
+        "name": "Content store",
+        "purpose": "Readers and authors work with title-addressed notes, media, settings and reusable content.",
+        "evidence": [
+          "tiddler-value",
+          "store-lookup",
+          "links",
+          "tags"
+        ]
+      },
+      {
+        "id": "editing",
+        "name": "Interactive editing and import",
+        "purpose": "Browser authors edit drafts, save or cancel, and review staged imports. Operators can also import by CLI.",
+        "evidence": [
+          "edit",
+          "draft",
+          "import-ui",
+          "import-cli"
+        ]
+      },
+      {
+        "id": "reading",
+        "name": "Navigation, search and composition",
+        "purpose": "Readers open a story, follow links, query fields and tags, and render or transclude content through templates and widgets.",
+        "evidence": [
+          "story",
+          "browser-render",
+          "render-core",
+          "query",
+          "list-widget",
+          "transcludes"
+        ]
+      },
+      {
+        "id": "extension",
+        "name": "Configuration and extensions",
+        "purpose": "Wiki owners select plugins, themes and languages. Registered bundles contribute shadow content and typed modules; many settings are themselves tiddlers.",
+        "evidence": [
+          "wiki-folder",
+          "plugin-boot",
+          "plugin-shadows",
+          "plugin-switch"
+        ]
+      },
+      {
+        "id": "publishing",
+        "name": "Saving, exchange and publishing",
+        "purpose": "Standalone browser savers package the wiki. Node operators initialize editions, render outputs and run build targets.",
+        "evidence": [
+          "boot-browser",
+          "saver",
+          "cli",
+          "commander",
+          "init",
+          "render-cli",
+          "build"
+        ]
+      },
+      {
+        "id": "serving",
+        "name": "Client/server access and synchronization",
+        "purpose": "Server owners configure HTTP access to one wiki, including the browser application, JSON and rendered views. Browser sync and Node persistence use different adaptors.",
+        "evidence": [
+          "launcher",
+          "boot-node",
+          "edition",
+          "listen",
+          "index",
+          "html",
+          "status",
+          "client-enable",
+          "choose-adaptor",
+          "fs-save"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "id": "wiki",
+      "name": "Wiki",
+      "kind": "store",
+      "meaning": "One running title namespace and its visible content, independent of another store using the same titles.",
+      "evidence": [
+        "boot-node",
+        "boot-browser",
+        "store-lookup"
+      ]
+    },
+    {
+      "id": "title",
+      "name": "Tiddler title",
+      "kind": "identity",
+      "meaning": "One title key scoped to a wiki, including a key referenced before any value exists. A URL, file path and change count are representations or state associated with this identity.",
+      "evidence": [
+        "store-add",
+        "store-lookup",
+        "links",
+        "count"
+      ]
+    },
+    {
+      "id": "value",
+      "name": "Tiddler value",
+      "kind": "record",
+      "meaning": "One immutable field set currently installed as the explicit value or effective shadow candidate for a wiki title. Text and type express content, and arbitrary fields and tags express metadata.",
+      "evidence": [
+        "tiddler-value",
+        "store-lookup",
+        "field-strings"
+      ]
+    },
+    {
+      "id": "draft",
+      "name": "Draft",
+      "kind": "record",
+      "meaning": "One explicit editing tiddler with its own title, draft.of identifying the original and draft.title naming the proposed result.",
+      "evidence": [
+        "edit",
+        "draft",
+        "draft-lookup"
+      ]
+    },
+    {
+      "id": "plugin",
+      "name": "Registered bundle",
+      "kind": "extension",
+      "meaning": "One installed plugin bundle tiddler in a wiki, including bundles for themes and languages when active.",
+      "evidence": [
+        "plugin-boot",
+        "plugin-shadows",
+        "plugin-switch"
+      ]
+    },
+    {
+      "id": "story",
+      "name": "Story list",
+      "kind": "record",
+      "meaning": "One ordered list of open titles in a wiki story record, with the startup story using $:/StoryList.",
+      "evidence": [
+        "story"
+      ]
+    },
+    {
+      "id": "filter",
+      "name": "Filter expression",
+      "kind": "query",
+      "meaning": "One expression evaluated against a wiki and a source of titles to compute ordered results.",
+      "evidence": [
+        "query",
+        "all-filter"
+      ]
+    },
+    {
+      "id": "server",
+      "name": "HTTP Server",
+      "kind": "service",
+      "meaning": "One built-in Server instantiated by a CLI serving invocation with a target wiki and access settings.",
+      "evidence": [
+        "listen",
+        "legacy-server",
+        "server-config"
+      ]
+    },
+    {
+      "id": "caller",
+      "name": "HTTP caller",
+      "kind": "actor",
+      "meaning": "One identity as seen by the server, from authentication or anonymous access.",
+      "evidence": [
+        "server-config",
+        "roles"
+      ]
+    },
+    {
+      "id": "author",
+      "name": "Wiki author",
+      "kind": "actor",
+      "meaning": "One browser user editing or importing wiki content.",
+      "evidence": [
+        "edit",
+        "import-ui"
+      ]
+    },
+    {
+      "id": "operator",
+      "name": "Wiki operator",
+      "kind": "actor",
+      "meaning": "One person configuring a wiki folder, building output or running the Node CLI.",
+      "evidence": [
+        "init",
+        "cli",
+        "listen"
+      ]
+    },
+    {
+      "id": "command",
+      "name": "Command definition",
+      "kind": "operation",
+      "meaning": "One named registered CLI operation such as listen, render or build.",
+      "evidence": [
+        "commander",
+        "listen"
+      ]
+    },
+    {
+      "id": "invocation",
+      "name": "Command invocation",
+      "kind": "event",
+      "meaning": "One dispatch of a command with a particular argument set and current wiki context.",
+      "evidence": [
+        "commander",
+        "cli"
+      ]
+    },
+    {
+      "id": "change",
+      "name": "Wiki change notification",
+      "kind": "event",
+      "meaning": "One dispatched batch of per-title modified/deleted flags, with the title counter updated for each enqueue.",
+      "evidence": [
+        "events",
+        "count"
+      ]
+    },
+    {
+      "id": "file-record",
+      "name": "Writable file record",
+      "kind": "artifact",
+      "meaning": "One current title-keyed Node boot file mapping, including primary path and optional companion metadata. Loaded records can share a physical file.",
+      "evidence": [
+        "wiki-folder",
+        "fs-adaptor",
+        "fs-save"
+      ]
+    },
+    {
+      "id": "output",
+      "name": "Published representation",
+      "kind": "artifact",
+      "meaning": "One wiki snapshot or rendered output such as a standalone HTML file or a static page.",
+      "evidence": [
+        "saver",
+        "render-cli",
+        "edition",
+        "html"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "wiki-namespace",
+      "from": "wiki",
+      "to": "title",
+      "relationship": "Scopes identity to a single live wiki.",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "store-lookup",
+        "boot-node"
+      ]
+    },
+    {
+      "id": "explicit-value",
+      "from": "title",
+      "to": "value",
+      "relationship": "Has at most one current explicit value, with replacement at the same key.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "store-add",
+        "store-delete"
+      ]
+    },
+    {
+      "id": "shadow-value",
+      "from": "title",
+      "to": "value",
+      "relationship": "Has at most one effective shadow candidate from registered bundles, even when overridden.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "plugin-shadows",
+        "store-lookup"
+      ]
+    },
+    {
+      "id": "shadow-provider",
+      "from": "plugin",
+      "to": "value",
+      "relationship": "Provides effective shadow candidates within its wiki. Several bundles can contain the same title, with one effective provider at a time.",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "plugin-shadows"
+      ]
+    },
+    {
+      "id": "draft-original",
+      "from": "draft",
+      "to": "title",
+      "relationship": "Names the original title key for a well-formed interactive draft, including a proposed new tiddler with no original value. The UI searches for an existing draft, but arbitrary store writes can create others.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "edit",
+        "draft",
+        "draft-lookup",
+        "store-add"
+      ]
+    },
+    {
+      "id": "story-open",
+      "from": "story",
+      "to": "title",
+      "relationship": "Lists open title keys in order, potentially including a missing value.",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "story"
+      ]
+    },
+    {
+      "id": "title-link",
+      "from": "value",
+      "to": "title",
+      "relationship": "Refers to linked title keys, which may be missing or targeted by multiple sources.",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "links"
+      ]
+    },
+    {
+      "id": "tagging",
+      "from": "value",
+      "to": "title",
+      "relationship": "Classifies a tiddler using tag title keys, whether or not the tag has its own value.",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "tags",
+        "tiddler-value"
+      ]
+    },
+    {
+      "id": "server-wiki",
+      "from": "server",
+      "to": "wiki",
+      "relationship": "Uses the commander's wiki for stock listening traffic. The same wiki can be supplied to more than one Server.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "listen",
+        "legacy-server",
+        "dispatch"
+      ]
+    },
+    {
+      "id": "dispatch-command",
+      "from": "invocation",
+      "to": "command",
+      "relationship": "Executes one resolved definition per successful dispatch.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "commander"
+      ]
+    },
+    {
+      "id": "file-mapping",
+      "from": "title",
+      "to": "file-record",
+      "relationship": "Has at most one current writable mapping per title on the Node filesystem profile, even when directories or formats change.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "wiki-folder",
+        "fs-save",
+        "fs-delete"
+      ]
+    },
+    {
+      "id": "change-keys",
+      "from": "change",
+      "to": "title",
+      "relationship": "Batches one or more touched title keys per dispatched notification; the same key can recur across batches.",
+      "cardinality": {
+        "targets_per_source": "1..*",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "events"
+      ]
+    },
+    {
+      "id": "filter-results",
+      "from": "filter",
+      "to": "title",
+      "relationship": "Can select multiple titles, and a title can be selected by multiple expressions. Some general filter expressions also yield strings that do not identify a present tiddler.",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "query",
+        "list"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "request-gates",
+      "name": "Which requests reach the ordinary tiddler handlers?",
+      "form": "decision-table",
+      "concepts": [
+        "server",
+        "wiki",
+        "caller",
+        "title"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "launcher",
+          "boot-node",
+          "cli",
+          "listen",
+          "legacy-server",
+          "server-listen",
+          "dispatch",
+          "match",
+          "get",
+          "list",
+          "html",
+          "put",
+          "delete"
+        ],
+        "answerable": [
+          "For stock Node listening, what gates run, in what order, and what do the actual methods and paths select?",
+          "How do reader/writer principals, authentication, CSRF, prefix and CORS affect dispatch?"
+        ],
+        "excluded": [
+          {
+            "question": "Extension route overrides, custom requestHandler state overrides and reverse-proxy behavior.",
+            "inspect": [
+              "server-config",
+              "match",
+              "dispatch"
+            ]
+          },
+          {
+            "question": "Root, status, favicon, login and file-serving responses beyond distinguishing their entry points.",
+            "inspect": [
+              "index",
+              "status",
+              "file",
+              "match"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "Which deployment options, authentication settings and additional modules are in use on the existing service?",
+            "inspect": [
+              "listen",
+              "edition",
+              "wiki-folder",
+              "server-config"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "construct",
+          "cells": {
+            "input": "Node folder --listen name=value… or legacy --server",
+            "condition": "CLI loads Node core-server and runs the serving command",
+            "outcome": "Builds Server against the commander's wiki. Discovers route/authenticator modules and sorts routes by descending priority.",
+            "effects": "A missing required plugin yields a warning and listener startup proceeds. Default HTTP on 127.0.0.1:8080; supplying both TLS paths selects HTTPS."
+          },
+          "evidence": [
+            "boot-node",
+            "cli",
+            "commander",
+            "listen",
+            "legacy-server",
+            "server-config",
+            "server-defaults",
+            "server-listen"
+          ]
+        },
+        {
+          "id": "write-header",
+          "cells": {
+            "input": "Any default writer verb, including PUT/DELETE",
+            "condition": "csrf-disable differs from yes and X-Requested-With value differs from TiddlyWiki",
+            "outcome": "403 before authentication and route matching.",
+            "effects": "No tiddler handler runs."
+          },
+          "evidence": [
+            "dispatch",
+            "roles",
+            "smoke"
+          ]
+        },
+        {
+          "id": "principal-defaults",
+          "cells": {
+            "input": "Reader or writer when its list is unspecified",
+            "condition": "Both username/password configured, else credentials path configured, else neither",
+            "outcome": "Default respective list is the configured username, (authenticated), or (anon), in that precedence.",
+            "effects": "An explicit reader/writer list is comma-split and trimmed. (anon) admits every identity, (authenticated) admits a truthy authenticated username, and a name admits an exact match."
+          },
+          "evidence": [
+            "server-config",
+            "roles"
+          ]
+        },
+        {
+          "id": "authenticator",
+          "cells": {
+            "input": "Request clears the header gate",
+            "condition": "First active authenticator declines",
+            "outcome": "401 from built-in authenticator. Basic issues WWW-Authenticate on credential mismatch and accepts no header if anonymous is allowed. Header authentication requires the configured header when anonymous access is disallowed.",
+            "effects": "No tiddler handler runs. When authentication succeeds, or none is active, evaluate authorization next."
+          },
+          "evidence": [
+            "dispatch",
+            "auth-basic",
+            "auth-header",
+            "server-config"
+          ]
+        },
+        {
+          "id": "deny-role",
+          "cells": {
+            "input": "Authenticated or anonymous request",
+            "condition": "Caller fails readers for GET or writers for PUT/DELETE",
+            "outcome": "401 from authorization.",
+            "effects": "No tiddler handler runs."
+          },
+          "evidence": [
+            "roles",
+            "dispatch"
+          ]
+        },
+        {
+          "id": "cors-options",
+          "cells": {
+            "input": "OPTIONS request",
+            "condition": "cors-enable is yes and preceding reader checks pass",
+            "outcome": "204 without dispatching a route.",
+            "effects": "When CORS is enabled, wildcard CORS response headers are installed before the gates, even for other methods."
+          },
+          "evidence": [
+            "dispatch",
+            "roles"
+          ]
+        },
+        {
+          "id": "route-selection",
+          "cells": {
+            "input": "Authorized request",
+            "condition": "Matches configured leading prefix, if any, and stock method/path rules",
+            "outcome": "GET /recipes/default/tiddlers/:title or /recipes/default/tiddlers.json; GET /:title uses a single raw path segment subject to reserved route matches; PUT /recipes/default/tiddlers/:title; DELETE /bags/default/tiddlers/:title.",
+            "effects": "Single JSON/write routes capture a nonempty title remainder and safely decode it once. Rendered GET matches before decoding, so an encoded slash can be part of its title."
+          },
+          "evidence": [
+            "match",
+            "title-decode",
+            "get",
+            "list",
+            "html",
+            "put",
+            "delete",
+            "index",
+            "status"
+          ]
+        },
+        {
+          "id": "no-route",
+          "cells": {
+            "input": "Request clears preceding gates",
+            "condition": "Method/path pair or prefix misses all routes, e.g. DELETE on the recipe URL or HEAD on a tiddler JSON URL",
+            "outcome": "404.",
+            "effects": "No tiddler handler runs."
+          },
+          "evidence": [
+            "dispatch",
+            "match",
+            "delete",
+            "get",
+            "smoke"
+          ]
+        },
+        {
+          "id": "body-delivery",
+          "cells": {
+            "input": "Matched stock tiddler method",
+            "condition": "GET, or PUT/DELETE with completed request stream",
+            "outcome": "GET dispatches directly. PUT and DELETE dispatch after UTF-8 body collection, with DELETE ignoring the body.",
+            "effects": "No write occurs before handler dispatch. Transport-abort and uncaught errors have no response guarantee in this flow."
+          },
+          "evidence": [
+            "dispatch",
+            "put",
+            "delete"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tiddler-reads",
+      "name": "What does the server expose for tiddler reads?",
+      "form": "decision-table",
+      "concepts": [
+        "wiki",
+        "title",
+        "value",
+        "filter",
+        "server",
+        "caller"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "dispatch",
+          "get",
+          "list",
+          "html"
+        ],
+        "answerable": [
+          "How do full JSON, filtered JSON list and individual rendered views resolve titles and shape responses?",
+          "How are projections, system title filtering, missing values and optional revalidation handled?"
+        ],
+        "excluded": [
+          {
+            "question": "Custom filter operators, arbitrary template side effects, external media and rendering internals.",
+            "inspect": [
+              "query",
+              "render-core",
+              "html"
+            ]
+          },
+          {
+            "question": "Browser pull/poll/conflict handling following the response.",
+            "inspect": [
+              "client-list",
+              "sync-queue"
+            ]
+          }
+        ],
+        "unresolved": []
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "single-lookup",
+          "cells": {
+            "input": "GET /recipes/default/tiddlers/:title",
+            "condition": "Decoded key has explicit value or effective shadow",
+            "outcome": "200 JSON. Standard fields bag, created, creator, modified, modifier, permissions, recipe, revision, tags, text, title, type and uri are top-level when present. Other fields are nested under fields. Fields are stringified, then revision is overwritten with the numeric change count, bag with default, and type defaults to text/vnd.tiddlywiki if missing or empty.",
+            "effects": "Projection only. A stored bag field does not choose a different namespace."
+          },
+          "evidence": [
+            "get",
+            "store-lookup",
+            "field-strings",
+            "count",
+            "smoke"
+          ]
+        },
+        {
+          "id": "missing",
+          "cells": {
+            "input": "GET single JSON or rendered title",
+            "condition": "Neither an explicit value nor an effective shadow exists",
+            "outcome": "404 with no body.",
+            "effects": "No tiddler mutation."
+          },
+          "evidence": [
+            "get",
+            "html",
+            "store-lookup",
+            "smoke"
+          ]
+        },
+        {
+          "id": "list-filter-denied",
+          "cells": {
+            "input": "GET /recipes/default/tiddlers.json",
+            "condition": "filter is the parsed query value or default [all[tiddlers]!is[system]sort[title]] for a missing/empty value. Neither AllowAllExternalFilters nor the exact ExternalFilters/<filter> config under $:/config/Server/ is yes.",
+            "outcome": "403 before filter execution.",
+            "effects": "No list returned. The default expression has a stock allowlist entry and the TiddlyWeb plugin supplies another for its own filter."
+          },
+          "evidence": [
+            "list",
+            "allow-default",
+            "client-filter",
+            "client-list",
+            "smoke"
+          ]
+        },
+        {
+          "id": "list-filter-run",
+          "cells": {
+            "input": "Allowed list request",
+            "condition": "$:/config/SyncSystemTiddlersFromServer is exactly no",
+            "outcome": "Append +[!is[system]] after allowlisting and execute. Returned results exclude $:/ titles. Otherwise evaluate the allowed expression without that suffix.",
+            "effects": "The default expression independently excludes system titles, uses only explicit tiddlers and sorts by title. Single-title routes have no corresponding system filter."
+          },
+          "evidence": [
+            "list",
+            "system-setting",
+            "system-operator",
+            "system-title",
+            "all-filter",
+            "store-iteration",
+            "get",
+            "html"
+          ]
+        },
+        {
+          "id": "list-projection",
+          "cells": {
+            "input": "Allowed list request",
+            "condition": "For each filter result resolving to an effective tiddler",
+            "outcome": "200 JSON array in filter result order, possibly empty. Flat string fields excluding exact comma-separated exclude names, default text when exclude is missing/empty. Reinsert numeric revision and ensure type defaults to text/vnd.tiddlywiki even when excluded. Bag is not synthesized and missing title results are skipped.",
+            "effects": "Read projection only. Changing exclude replaces the default exclusion, so exclude=tags can include text."
+          },
+          "evidence": [
+            "list",
+            "field-strings",
+            "count",
+            "store-lookup",
+            "smoke"
+          ]
+        },
+        {
+          "id": "rendered",
+          "cells": {
+            "input": "GET /:title",
+            "condition": "Title resolves after route selection",
+            "outcome": "200 with rendered data and Content-Type equal to selected render type. Nonempty _render_type and _render_template fields independently override server defaults. Defaults for ordinary titles are HTML and static.tiddler.html; system defaults are text/plain and wikified-tiddler. The template is rendered inline with currentTiddler set to the decoded title.",
+            "effects": "Rendering uses the selected template and widget tree, so a stored text field and the returned rendered representation are distinct."
+          },
+          "evidence": [
+            "html",
+            "match",
+            "server-defaults",
+            "render-core",
+            "system-title",
+            "smoke"
+          ]
+        },
+        {
+          "id": "cache-control",
+          "cells": {
+            "input": "Successful JSON/list/rendered response",
+            "condition": "use-browser-cache=yes and comma-separated If-None-Match has the current digest after trimming spaces and quotes",
+            "outcome": "304 with no body. Digest is MD5 over the body, original headers JSON and encoding. When enabled, a miss gives 200 with digest ETag and max-age=0, must-revalidate. Wildcard and weak validators are not specially matched.",
+            "effects": "Default cache setting is off and sendResponse supplies no-store unless already set. PUT's ETag represents an in-memory count and is separate from this read digest."
+          },
+          "evidence": [
+            "response",
+            "server-defaults",
+            "put",
+            "smoke"
+          ]
+        },
+        {
+          "id": "compression",
+          "cells": {
+            "input": "Successful response with body",
+            "condition": "gzip=yes, data.length > 2048 and Accept-Encoding matches the named encoding",
+            "outcome": "Adds Content-Encoding and compresses, preferring deflate before gzip. Otherwise returns original body.",
+            "effects": "Compression is evaluated after cache revalidation."
+          },
+          "evidence": [
+            "response",
+            "server-defaults"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tiddler-writes",
+      "name": "What changes when a tiddler is written or removed?",
+      "form": "decision-table",
+      "concepts": [
+        "wiki",
+        "title",
+        "value",
+        "server",
+        "caller",
+        "change"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "dispatch",
+          "put",
+          "delete",
+          "client-write",
+          "client-delete"
+        ],
+        "answerable": [
+          "After request gates, how do PUT and DELETE change explicit values, effective reads, revision and notifications?",
+          "What does 204 confirm for replacements, repeated writes and absent titles?"
+        ],
+        "excluded": [
+          {
+            "question": "Browser draft save, rename and relinking rules.",
+            "inspect": [
+              "edit",
+              "draft"
+            ]
+          },
+          {
+            "question": "Plugin lifecycle and consequences of editing executable, configuration or other special content beyond shadow lookup.",
+            "inspect": [
+              "plugin-boot",
+              "plugin-shadows",
+              "choose-adaptor"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "Process and transport behavior for uncaught handler errors or interrupted request streams.",
+            "inspect": [
+              "dispatch",
+              "put"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "normalize-put",
+          "cells": {
+            "input": "PUT /recipes/default/tiddlers/:title",
+            "condition": "Authorized and a JSON field object",
+            "outcome": "Flatten a truthy fields member over top-level fields and delete its wrapper. Drop a truthy revision value. Construct a new tiddler with URL title taking precedence and typed-field parsing. Null fields are omitted.",
+            "effects": "Unspecified previous fields are lost unless the skinny exception applies. A falsy non-null revision can survive internally; read projections regenerate revision."
+          },
+          "evidence": [
+            "put",
+            "tiddler-value",
+            "get",
+            "list",
+            "smoke"
+          ]
+        },
+        {
+          "id": "skinny-put",
+          "cells": {
+            "input": "PUT after flattening",
+            "condition": "_is_skinny is defined, even false",
+            "outcome": "Use prior effective tiddler's text if one exists (including shadow fallback); if none exists, use request text as provided. Strip _is_skinny.",
+            "effects": "Other fields still use replacement rules. If the prior tiddler exists without text, supplied text is lost under this rule."
+          },
+          "evidence": [
+            "put",
+            "store-lookup",
+            "tiddler-value",
+            "smoke"
+          ]
+        },
+        {
+          "id": "put-success",
+          "cells": {
+            "input": "Normalized PUT",
+            "condition": "New, existing or shadow-backed key and construction/store update complete",
+            "outcome": "204 text/plain with no body and ETag \"default/<encoded-title>/<count>:\". A new explicit value is inserted or replaces the prior explicit value. On a shadow-backed title this becomes the visible override.",
+            "effects": "Increments the in-memory per-title counter and queues a modified change even for identical content. No comparison with If-Match, If-None-Match or the input revision occurs on this write. Disk work is covered in filesystem-sync."
+          },
+          "evidence": [
+            "dispatch",
+            "put",
+            "store-add",
+            "events",
+            "count",
+            "smoke"
+          ]
+        },
+        {
+          "id": "invalid-put",
+          "cells": {
+            "input": "PUT with unexpected body shape",
+            "condition": "Malformed JSON, or valid JSON null",
+            "outcome": "Malformed JSON becomes an empty field set and reaches put-success with URL title only. JSON null fails at first property access and the stock handler has no structured validation response for that exception.",
+            "effects": "Malformed input can replace prior content. A null exception occurs before store mutation. Ordinary field objects are the supported focus here."
+          },
+          "evidence": [
+            "dispatch",
+            "json-parse",
+            "put",
+            "tiddler-value"
+          ]
+        },
+        {
+          "id": "delete-explicit",
+          "cells": {
+            "input": "DELETE /bags/default/tiddlers/:title",
+            "condition": "Explicit value exists",
+            "outcome": "204 text/plain with no body. Removes explicit value and exposes any shadow fallback, otherwise subsequent single read returns 404.",
+            "effects": "Increments change count and queues deletion as an explicit-store event even when effective read still succeeds. Disk work is covered in filesystem-sync."
+          },
+          "evidence": [
+            "delete",
+            "store-delete",
+            "store-lookup",
+            "events",
+            "smoke"
+          ]
+        },
+        {
+          "id": "delete-noop",
+          "cells": {
+            "input": "Same DELETE",
+            "condition": "No explicit value, including absent or shadow-only title",
+            "outcome": "204 text/plain with no body. Effective lookup stays absent or returns the same shadow.",
+            "effects": "No counter increment, deletion event or new filesystem action triggered by this request. Repeated DELETE after successful removal is an example."
+          },
+          "evidence": [
+            "delete",
+            "store-delete",
+            "store-lookup",
+            "events",
+            "smoke"
+          ]
+        },
+        {
+          "id": "counter-lifetime",
+          "cells": {
+            "input": "GET revision and PUT ETag for same title",
+            "condition": "A process has initialized or reset its wiki counters",
+            "outcome": "A title with no recorded counter reads zero. Every enqueued explicit write or deletion advances it during that counter lifetime.",
+            "effects": "Startup clears queued changes and counters before initializing the syncer. These values do not establish durable versions or conditional write enforcement."
+          },
+          "evidence": [
+            "count",
+            "events",
+            "choose-adaptor",
+            "put",
+            "get"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "filesystem-sync",
+      "name": "What happens after a Node HTTP mutation?",
+      "form": "decision-table",
+      "concepts": [
+        "wiki",
+        "title",
+        "value",
+        "change",
+        "file-record",
+        "server"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "put",
+          "delete",
+          "events",
+          "choose-adaptor",
+          "sync-input",
+          "fs-save",
+          "fs-delete"
+        ],
+        "answerable": [
+          "For the server edition filesystem profile, which mutations are candidates for background file work and what do success, no-op and failure mean?",
+          "What can be inferred about durability from the HTTP acknowledgment?"
+        ],
+        "excluded": [
+          {
+            "question": "Custom sync adaptors, remote browser conflict resolution, exact file path encoding rules and concurrent external filesystem modifications.",
+            "inspect": [
+              "choose-adaptor",
+              "client-write",
+              "fs-adaptor"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "Actual deployed wiki folder, include mappings, sync filter, filesystem permissions and state on restart.",
+            "inspect": [
+              "wiki-folder",
+              "sync-filter",
+              "fs-adaptor",
+              "fs-delete"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "sync-start",
+          "cells": {
+            "input": "Boot the standard server edition",
+            "condition": "Filesystem adaptor available on Node and selected during startup",
+            "outcome": "Create file syncer using compiled $:/config/SyncFilter and seed tracking from currently matched tiddlers and existing file mappings. Filesystem adaptor is ready immediately, and existing content comes from boot loading.",
+            "effects": "Without an active adaptor there is no syncer-driven file save from these HTTP handlers. Missing plugins only warn at listen time."
+          },
+          "evidence": [
+            "edition",
+            "wiki-folder",
+            "choose-adaptor",
+            "sync-input",
+            "sync-seed",
+            "fs-adaptor",
+            "server-listen"
+          ]
+        },
+        {
+          "id": "select-save",
+          "cells": {
+            "input": "Queued explicit change dispatched",
+            "condition": "Current title is an explicit tiddler selected by the compiled sync filter, and is untracked or has a newer change count than tracked",
+            "outcome": "Eligible for save once timing permits. Syncer serializes tasks and can throttle recent saves; saves use the then-current value and can coalesce multiple HTTP changes.",
+            "effects": "PUT 204 signals the in-memory write and ETag before sync completion. Stock filter excludes selected infrastructure, pending import records and transient status/state/temp titles. An excluded update alone queues no file save for that title."
+          },
+          "evidence": [
+            "events",
+            "sync-input",
+            "sync-choice",
+            "sync-queue",
+            "sync-filter",
+            "sync-save",
+            "put",
+            "smoke"
+          ]
+        },
+        {
+          "id": "save-completes",
+          "cells": {
+            "input": "Filesystem save selected",
+            "condition": "Path resolution, serialization, write and cleanup callbacks succeed",
+            "outcome": "File is written to selected path and format (.tid, JSON or body plus metadata), boot mapping is updated, and a superseded file can be cleaned up. Syncer records the saved count/adaptor result.",
+            "effects": "Subsequent HTTP reads use the in-memory store. A later mutation can produce another save."
+          },
+          "evidence": [
+            "fs-adaptor",
+            "fs-save",
+            "fs-write",
+            "fs-cleanup",
+            "sync-save",
+            "store-lookup",
+            "smoke"
+          ]
+        },
+        {
+          "id": "save-failure",
+          "cells": {
+            "input": "Filesystem save selected",
+            "condition": "Adaptor reports failure, e.g. no valid wiki folder or failed write/cleanup",
+            "outcome": "Syncer reports error and schedules retry (default five seconds). Open permission failures have a special writeError path for filename retry.",
+            "effects": "No rollback of the memory write or its HTTP 204. Body/meta writes and cleanup are separate steps; a reported failure can leave partial disk effects."
+          },
+          "evidence": [
+            "fs-adaptor",
+            "fs-save",
+            "fs-write",
+            "fs-cleanup",
+            "sync-save",
+            "sync-queue"
+          ]
+        },
+        {
+          "id": "select-delete",
+          "cells": {
+            "input": "Dispatched deletion for a tracked title",
+            "condition": "Explicit value is still absent when deletion is selected",
+            "outcome": "Syncer calls delete adaptor using the title. If mapped, unlink main file and then companion metadata if present, and clean empty directories. Success clears writable mapping and sync tracking.",
+            "effects": "An effective shadow does not count as an explicit value here. HTTP 204 already acknowledged removal from the store."
+          },
+          "evidence": [
+            "store-delete",
+            "sync-input",
+            "sync-choice",
+            "sync-delete",
+            "fs-delete",
+            "fs-remove",
+            "smoke"
+          ]
+        },
+        {
+          "id": "delete-no-file",
+          "cells": {
+            "input": "Deletion reaches queue or adaptor",
+            "condition": "Title is not tracked, or adaptor is called without a writable mapping",
+            "outcome": "Untracked absent title is not selected for a delete task. Without a mapping the adaptor returns success without an unlink. With a mapping but missing primary file, helper reports the missing file and returns success without companion cleanup.",
+            "effects": "Success can clear sync bookkeeping while a read-only/included source or an orphan companion file remains."
+          },
+          "evidence": [
+            "wiki-folder",
+            "sync-choice",
+            "sync-delete",
+            "fs-delete",
+            "fs-remove"
+          ]
+        },
+        {
+          "id": "delete-failure",
+          "cells": {
+            "input": "Mapped file deletion",
+            "condition": "Unlink returns EPERM/EACCES, or another filesystem error",
+            "outcome": "EPERM/EACCES on unlink alerts desynchronization but adaptor calls back success, so sync tracking is cleared while boot mapping remains. Other callback errors keep sync tracking and schedule retry.",
+            "effects": "No rollback of the memory deletion or its HTTP 204. Errors after unlink can leave incomplete cleanup."
+          },
+          "evidence": [
+            "fs-delete",
+            "fs-remove",
+            "sync-delete",
+            "sync-queue",
+            "delete"
+          ]
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "launcher",
+      "path": "tiddlywiki.js",
+      "locator": "L7-L13",
+      "note": "CLI passes arguments into the boot kernel.",
+      "kind": "source"
+    },
+    {
+      "id": "boot-node",
+      "path": "boot/boot.js",
+      "locator": "$tw.loadTiddlersNode = function",
+      "note": "Node loads core and core-server followed by wiki content.",
+      "kind": "source"
+    },
+    {
+      "id": "boot-browser",
+      "path": "boot/boot.js",
+      "locator": "$tw.loadTiddlersBrowser = function",
+      "note": "Browser initializes the store from embedded tiddlers.",
+      "kind": "source"
+    },
+    {
+      "id": "wiki-folder",
+      "path": "boot/boot.js",
+      "locator": "$tw.loadWikiTiddlers = function",
+      "note": "Wiki info selects includes, libraries, local content, writable path mappings and output configuration.",
+      "kind": "source"
+    },
+    {
+      "id": "plugin-boot",
+      "path": "boot/boot.js",
+      "locator": "$tw.boot.execStartup = function",
+      "note": "Plugin registration and shadow unpack precede module registration and execution.",
+      "kind": "source"
+    },
+    {
+      "id": "plugin-shadows",
+      "path": "boot/boot.js",
+      "locator": "this.unpackPluginTiddlers = function",
+      "note": "Registered plugins contribute shadow values, with one winning source per title.",
+      "kind": "source"
+    },
+    {
+      "id": "tiddler-value",
+      "path": "boot/boot.js",
+      "locator": "$tw.Tiddler = function",
+      "note": "Ordered sources merge into a frozen field set with field-specific parsing and null removal.",
+      "kind": "source"
+    },
+    {
+      "id": "store-add",
+      "path": "boot/boot.js",
+      "locator": "this.addTiddler = function",
+      "note": "Writes truthy title to the explicit store, updates indexes and enqueues a change.",
+      "kind": "source"
+    },
+    {
+      "id": "store-delete",
+      "path": "boot/boot.js",
+      "locator": "this.deleteTiddler = function",
+      "note": "Deletes only explicit values, then updates indexes and enqueues a deletion.",
+      "kind": "source"
+    },
+    {
+      "id": "store-lookup",
+      "path": "boot/boot.js",
+      "locator": "this.getTiddler = function",
+      "note": "Looks up explicit content before falling back to shadows.",
+      "kind": "source"
+    },
+    {
+      "id": "store-iteration",
+      "path": "boot/boot.js",
+      "locator": "this.each = function",
+      "note": "Explicit-store iterator backs all[tiddlers].",
+      "kind": "source"
+    },
+    {
+      "id": "title-decode",
+      "path": "boot/boot.js",
+      "locator": "$tw.utils.decodeURIComponentSafe = function",
+      "note": "Returns original capture if decoding throws.",
+      "kind": "source"
+    },
+    {
+      "id": "json-parse",
+      "path": "boot/boot.js",
+      "locator": "$tw.utils.parseJSONSafe = function",
+      "note": "Malformed JSON defaults to an empty object here; valid JSON is returned as parsed.",
+      "kind": "source"
+    },
+    {
+      "id": "edition",
+      "path": "editions/server/tiddlywiki.info",
+      "locator": "L1-L20",
+      "note": "Basic server edition selects filesystem, TiddlyWeb and highlight plugins, themes and build targets.",
+      "kind": "source"
+    },
+    {
+      "id": "test-tiddler",
+      "path": "editions/test/tiddlers/tests/test-tiddler.js",
+      "locator": "Tiddler tests",
+      "note": "Exercises field equality and exclusions.",
+      "kind": "test-source"
+    },
+    {
+      "id": "events",
+      "path": "core/modules/wiki.js",
+      "locator": "exports.enqueueTiddlerEvent = function",
+      "note": "Increments per-title change count immediately and dispatches batched flags next tick.",
+      "kind": "source"
+    },
+    {
+      "id": "count",
+      "path": "core/modules/wiki.js",
+      "locator": "exports.getChangeCount = function",
+      "note": "Absent counter reads as zero and clearTiddlerEventQueue resets the map.",
+      "kind": "source"
+    },
+    {
+      "id": "links",
+      "path": "core/modules/wiki.js",
+      "locator": "exports.getTiddlerLinks = function",
+      "note": "Computes outgoing title links; backlinks provide the inverse lookup.",
+      "kind": "source"
+    },
+    {
+      "id": "tags",
+      "path": "core/modules/wiki.js",
+      "locator": "exports.getTiddlersWithTag = function",
+      "note": "Finds tiddlers whose tag field contains a title.",
+      "kind": "source"
+    },
+    {
+      "id": "transcludes",
+      "path": "core/modules/wiki.js",
+      "locator": "exports.getTiddlerTranscludes = function",
+      "note": "Computes transcluded titles from parsed content.",
+      "kind": "source"
+    },
+    {
+      "id": "render-core",
+      "path": "core/modules/wiki.js",
+      "locator": "exports.renderTiddler = function",
+      "note": "Renders a tiddler through parsing and the widget tree.",
+      "kind": "source"
+    },
+    {
+      "id": "draft",
+      "path": "core/modules/widgets/navigator.js",
+      "locator": "NavigatorWidget.prototype.handleSaveTiddlerEvent",
+      "note": "Draft of a title can be saved to its proposed title, with draft/original cleanup.",
+      "kind": "source"
+    },
+    {
+      "id": "draft-lookup",
+      "path": "core/modules/wiki.js",
+      "locator": "Find any existing draft",
+      "note": "Searches by draft.of and draft.title; a lookup convention with no store-wide uniqueness enforcement.",
+      "kind": "source"
+    },
+    {
+      "id": "edit",
+      "path": "core/modules/widgets/navigator.js",
+      "locator": "NavigatorWidget.prototype.handleEditTiddlerEvent",
+      "note": "Interactive edit enters or reuses a draft.",
+      "kind": "source"
+    },
+    {
+      "id": "import-ui",
+      "path": "core/modules/widgets/navigator.js",
+      "locator": "NavigatorWidget.prototype.handlePerformImportEvent",
+      "note": "Commits selected items from a staged import tiddler.",
+      "kind": "source"
+    },
+    {
+      "id": "story",
+      "path": "core/modules/startup/story.js",
+      "locator": "function openStartupTiddlers",
+      "note": "Derives open titles from the default filter and URL hash and initializes story/history.",
+      "kind": "source"
+    },
+    {
+      "id": "browser-render",
+      "path": "core/modules/startup/render.js",
+      "locator": "exports.startup = function",
+      "note": "Browser startup mounts and refreshes the wiki layout.",
+      "kind": "source"
+    },
+    {
+      "id": "query",
+      "path": "core/modules/filters.js",
+      "locator": "exports.filterTiddlers = function",
+      "note": "Filter expressions compute title/result lists.",
+      "kind": "source"
+    },
+    {
+      "id": "list-widget",
+      "path": "core/modules/widgets/list.js",
+      "locator": "exports.list = ListWidget",
+      "note": "List widget presents results as repeated content.",
+      "kind": "source"
+    },
+    {
+      "id": "plugin-switch",
+      "path": "core/modules/startup/startup.js",
+      "locator": "$tw.themeManager = new",
+      "note": "Startup activates theme and language selection.",
+      "kind": "source"
+    },
+    {
+      "id": "choose-adaptor",
+      "path": "core/modules/startup/startup.js",
+      "locator": "L102-L124",
+      "note": "Starts first available sync adaptor and saver handler; dirty tracking depends on sync availability.",
+      "kind": "source"
+    },
+    {
+      "id": "saver",
+      "path": "core/modules/saver-handler.js",
+      "locator": "SaverHandler.prototype.saveWiki",
+      "note": "Renders a whole-wiki template and hands it to a selected saver.",
+      "kind": "source"
+    },
+    {
+      "id": "field-strings",
+      "path": "core/modules/tiddler.js",
+      "locator": "L24-L67",
+      "note": "Stringifies typed fields and applies exact exclusions.",
+      "kind": "source"
+    },
+    {
+      "id": "all-filter",
+      "path": "core/modules/filters/all.js",
+      "locator": "L27-L39",
+      "note": "all[tiddlers] enumerates explicit values; separate operators can include shadows.",
+      "kind": "source"
+    },
+    {
+      "id": "sync-input",
+      "path": "core/modules/syncer.js",
+      "locator": "L65-L102",
+      "note": "Compiles filter, seeds tracking and listens for eligible changes and tracked deletions.",
+      "kind": "source"
+    },
+    {
+      "id": "sync-seed",
+      "path": "core/modules/syncer.js",
+      "locator": "Syncer.prototype.readTiddlerInfo",
+      "note": "Initial tracked titles and counters come from the active sync filter.",
+      "kind": "source"
+    },
+    {
+      "id": "sync-queue",
+      "path": "core/modules/syncer.js",
+      "locator": "Syncer.prototype.processTaskQueue",
+      "note": "Serializes sync tasks and schedules retry on error.",
+      "kind": "source"
+    },
+    {
+      "id": "sync-choice",
+      "path": "core/modules/syncer.js",
+      "locator": "Syncer.prototype.chooseNextTask",
+      "note": "Save eligibility and throttle precede selection of tracked deletions.",
+      "kind": "source"
+    },
+    {
+      "id": "sync-save",
+      "path": "core/modules/syncer.js",
+      "locator": "SaveTiddlerTask.prototype.run",
+      "note": "Passes a current value and records successful change count and adaptor information.",
+      "kind": "source"
+    },
+    {
+      "id": "sync-delete",
+      "path": "core/modules/syncer.js",
+      "locator": "DeleteTiddlerTask.prototype.run",
+      "note": "Calls adaptor and removes tracked title only on callback success.",
+      "kind": "source"
+    },
+    {
+      "id": "cli",
+      "path": "core-server/startup/commands.js",
+      "locator": "exports.startup = function",
+      "note": "Node startup hands arguments and wiki to the commander.",
+      "kind": "source"
+    },
+    {
+      "id": "commander",
+      "path": "core-server/commander.js",
+      "locator": "Commander.prototype.executeNextCommand",
+      "note": "Resolves and invokes registered commands with their arguments.",
+      "kind": "source"
+    },
+    {
+      "id": "init",
+      "path": "core-server/commands/init.js",
+      "locator": "Command.prototype.execute",
+      "note": "Initializes a wiki folder from an edition.",
+      "kind": "source"
+    },
+    {
+      "id": "build",
+      "path": "core-server/commands/build.js",
+      "locator": "Command.prototype.execute",
+      "note": "Expands named build targets into command tokens.",
+      "kind": "source"
+    },
+    {
+      "id": "render-cli",
+      "path": "core-server/commands/render.js",
+      "locator": "Command.prototype.execute",
+      "note": "Renders filtered tiddlers and writes output files.",
+      "kind": "source"
+    },
+    {
+      "id": "import-cli",
+      "path": "core-server/commands/import.js",
+      "locator": "Command.prototype.execute",
+      "note": "Deserializes import and adds tiddlers to the wiki.",
+      "kind": "source"
+    },
+    {
+      "id": "listen",
+      "path": "core-server/commands/listen.js",
+      "locator": "Command.prototype.execute",
+      "note": "Creates a Server against the commander's wiki and starts its listener.",
+      "kind": "source"
+    },
+    {
+      "id": "legacy-server",
+      "path": "core-server/commands/server.js",
+      "locator": "Command.prototype.execute",
+      "note": "Deprecated positional command creates the same Server.",
+      "kind": "source"
+    },
+    {
+      "id": "server-config",
+      "path": "core-server/server/server.js",
+      "locator": "function Server(options)",
+      "note": "Installs configured variables, principal defaults, authenticators and registered routes.",
+      "kind": "source"
+    },
+    {
+      "id": "server-defaults",
+      "path": "core-server/server/server.js",
+      "locator": "Server.prototype.defaultVariables",
+      "note": "Default server and rendering options; cache and compression are off.",
+      "kind": "source"
+    },
+    {
+      "id": "server-listen",
+      "path": "core-server/server/server.js",
+      "locator": "Server.prototype.listen",
+      "note": "Missing required plugins produce a warning; HTTP or HTTPS listener uses requestHandler.",
+      "kind": "source"
+    },
+    {
+      "id": "dispatch",
+      "path": "core-server/server/server.js",
+      "locator": "Server.prototype.requestHandler",
+      "note": "Ordered request gates, matching, UTF-8 body collection and route invocation.",
+      "kind": "source"
+    },
+    {
+      "id": "match",
+      "path": "core-server/server/server.js",
+      "locator": "Server.prototype.findMatchingRoute",
+      "note": "Strips configured prefix and chooses first route matching method and regex.",
+      "kind": "source"
+    },
+    {
+      "id": "roles",
+      "path": "core-server/server/server.js",
+      "locator": "Server.prototype.methodMappings",
+      "note": "Defines verb-to-role mapping and authorization principal checks.",
+      "kind": "source"
+    },
+    {
+      "id": "response",
+      "path": "core-server/server/server.js",
+      "locator": "function sendResponse",
+      "note": "Applies digest revalidation, cache headers and optional compression.",
+      "kind": "source"
+    },
+    {
+      "id": "auth-basic",
+      "path": "core-server/server/authenticators/basic.js",
+      "locator": "BasicAuthenticator.prototype.authenticateRequest",
+      "note": "Checks credentials and issues a Basic challenge when authentication fails.",
+      "kind": "source"
+    },
+    {
+      "id": "auth-header",
+      "path": "core-server/server/authenticators/header.js",
+      "locator": "HeaderAuthenticator.prototype.authenticateRequest",
+      "note": "Uses configured user header or rejects missing identity when anonymous is disallowed.",
+      "kind": "source"
+    },
+    {
+      "id": "index",
+      "path": "core-server/server/routes/get-index.js",
+      "locator": "exports.handler",
+      "note": "Root renders configured entry tiddler with configured media type.",
+      "kind": "source"
+    },
+    {
+      "id": "html",
+      "path": "core-server/server/routes/get-tiddler-html.js",
+      "locator": "exports.path",
+      "note": "Single raw segment is resolved to a title and rendered by template.",
+      "kind": "source"
+    },
+    {
+      "id": "get",
+      "path": "core-server/server/routes/get-tiddler.js",
+      "locator": "exports.path",
+      "note": "Single JSON lookup and projection.",
+      "kind": "source"
+    },
+    {
+      "id": "list",
+      "path": "core-server/server/routes/get-tiddlers-json.js",
+      "locator": "exports.path",
+      "note": "Filter approval, execution and list projection.",
+      "kind": "source"
+    },
+    {
+      "id": "put",
+      "path": "core-server/server/routes/put-tiddler.js",
+      "locator": "exports.path",
+      "note": "Performs request field transformation and acknowledges a store write.",
+      "kind": "source"
+    },
+    {
+      "id": "delete",
+      "path": "core-server/server/routes/delete-tiddler.js",
+      "locator": "exports.path",
+      "note": "Actual route uses bags/default and acknowledges delete regardless of prior existence.",
+      "kind": "source"
+    },
+    {
+      "id": "status",
+      "path": "core-server/server/routes/get-status.js",
+      "locator": "exports.handler",
+      "note": "Exposes this request's identity, writer authorization and default recipe.",
+      "kind": "source"
+    },
+    {
+      "id": "file",
+      "path": "core-server/server/routes/get-file.js",
+      "locator": "exports.path",
+      "note": "Separate route for server files.",
+      "kind": "source"
+    },
+    {
+      "id": "fs-write",
+      "path": "core-server/filesystem.js",
+      "locator": "exports.saveTiddlerToFile = function",
+      "note": "Writes serialized .tid or JSON, or writes body followed by a companion .meta file.",
+      "kind": "source"
+    },
+    {
+      "id": "fs-remove",
+      "path": "core-server/filesystem.js",
+      "locator": "exports.deleteTiddlerFile = function",
+      "note": "Removes main file before metadata and empty-directory cleanup. Missing primary file returns success after alert.",
+      "kind": "source"
+    },
+    {
+      "id": "fs-cleanup",
+      "path": "core-server/filesystem.js",
+      "locator": "exports.cleanupTiddlerFiles = function",
+      "note": "Removes prior representation if path changed, with special permission handling.",
+      "kind": "source"
+    },
+    {
+      "id": "sync-filter",
+      "path": "core/wiki/config/SyncFilter.tid",
+      "locator": "L1-L3",
+      "note": "Stock filter selects explicit tiddlers and excludes specific titles, pending import records and transient prefixes.",
+      "kind": "source"
+    },
+    {
+      "id": "allow-default",
+      "path": "core/wiki/config/ServerExternalFiltersDefault.tid",
+      "locator": "L1-L2",
+      "note": "Core allows the default external filter.",
+      "kind": "source"
+    },
+    {
+      "id": "system-setting",
+      "path": "core/wiki/config/SyncSystemTiddlersFromServer.tid",
+      "locator": "L1-L3",
+      "note": "Core defaults system-tiddler listing synchronization to no.",
+      "kind": "source"
+    },
+    {
+      "id": "fs-adaptor",
+      "path": "plugins/tiddlywiki/filesystem/filesystemadaptor.js",
+      "locator": "FileSystemAdaptor.prototype.getTiddlerFileInfo",
+      "note": "Chooses file representation from title mapping, preferences and wiki directory.",
+      "kind": "source"
+    },
+    {
+      "id": "fs-save",
+      "path": "plugins/tiddlywiki/filesystem/filesystemadaptor.js",
+      "locator": "FileSystemAdaptor.prototype.saveTiddler",
+      "note": "Callback-based save, boot file-map update and superseded-file cleanup.",
+      "kind": "source"
+    },
+    {
+      "id": "fs-delete",
+      "path": "plugins/tiddlywiki/filesystem/filesystemadaptor.js",
+      "locator": "FileSystemAdaptor.prototype.deleteTiddler",
+      "note": "Deletes through tracked writable file info or returns success; special handling for unlink permissions.",
+      "kind": "source"
+    },
+    {
+      "id": "client-list",
+      "path": "plugins/tiddlywiki/tiddlyweb/tiddlywebadaptor.js",
+      "locator": "TiddlyWebAdaptor.prototype.getSkinnyTiddlers",
+      "note": "Browser sync uses its own allowlisted filter and flat metadata response.",
+      "kind": "source"
+    },
+    {
+      "id": "client-filter",
+      "path": "plugins/tiddlywiki/tiddlyweb/config-tiddlers-filter.tid",
+      "locator": "L1-L2",
+      "note": "TiddlyWeb plugin supplies exact allowlist entry for its sync filter.",
+      "kind": "source"
+    },
+    {
+      "id": "client-write",
+      "path": "plugins/tiddlywiki/tiddlyweb/tiddlywebadaptor.js",
+      "locator": "TiddlyWebAdaptor.prototype.saveTiddler",
+      "note": "Browser save consumes PUT response ETag for bag and revision.",
+      "kind": "source"
+    },
+    {
+      "id": "client-delete",
+      "path": "plugins/tiddlywiki/tiddlyweb/tiddlywebadaptor.js",
+      "locator": "TiddlyWebAdaptor.prototype.deleteTiddler",
+      "note": "Browser delete uses bag URL when bag is known.",
+      "kind": "source"
+    },
+    {
+      "id": "client-enable",
+      "path": "plugins/tiddlywiki/tiddlyweb/tiddlywebadaptor.js",
+      "locator": "if($tw.browser && document.location.protocol",
+      "note": "Browser HTTP(S) gate for this adaptor.",
+      "kind": "source"
+    },
+    {
+      "id": "smoke",
+      "path": "core-server/server/server.js",
+      "locator": "Server.prototype.requestHandler",
+      "note": "Ran node app-model/smoke.cjs with Node v25.5.0. Boots a copy of the server edition manifest in a disposable wiki, drives requestHandler with readable requests and a response recorder without a socket, and checks state and real asynchronous files. Passed missing and present reads, write header rejection, URL title precedence, nested field projection, accepted stale If-Match, cache revalidation, rendered HTML, default listing, explicit projection and filter denial, wrong DELETE path, skinny replacement, deferred save/delete and repeat and shadow-only delete. Node emitted a url.parse deprecation warning.",
+      "kind": "observed"
+    },
+    {
+      "id": "system-title",
+      "path": "core/modules/wiki.js",
+      "locator": "exports.isSystemTiddler = function",
+      "note": "System status is determined from the $:/ prefix.",
+      "kind": "source"
+    },
+    {
+      "id": "system-operator",
+      "path": "core/modules/filters/is/system.js",
+      "locator": "exports.system = function",
+      "note": "System filter tests title classification.",
+      "kind": "source"
+    }
+  ]
+}

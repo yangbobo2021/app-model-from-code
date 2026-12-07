@@ -1,0 +1,1900 @@
+{
+  "app": {
+    "name": "Pretalx",
+    "purpose": "Conference scheduling application covering a Call for Participation, organizer proposal handling, speaker self-service and a published agenda.",
+    "revision": "cd73584d6a59ed00c135d5ede09065ae5cd1a81f",
+    "profile": "The supplied source/ tree is the source root, with no Git metadata in the snapshot to independently verify the supplied revision or check dirtiness. Static analysis of the built-in Django web routes with the registered event permission middleware and the Frab management entry. The default database setting is SQLite and can be overridden. Debug adds local routes and console mail. The organizer, CfP and agenda namespaces are built-in. Tests are cited as source only. From source/src, python3 -m pytest -p no:cacheprovider tests/unit/submission/test_submission_model.py tests/unit/schedule/test_schedule_model.py tests/functional/orga/test_submission.py tests/functional/cfp/test_user.py tests/functional/agenda/test_agenda_schedule.py stopped before collection because pytest is unavailable. Importing Django in the local Python also failed. No application behavior was observed at runtime.",
+    "areas": [
+      {
+        "id": "events",
+        "name": "Event administration",
+        "purpose": "Set up events, organizer access, rooms and event settings.",
+        "evidence": [
+          "root",
+          "orga-settings",
+          "orga-gate",
+          "event-init"
+        ]
+      },
+      {
+        "id": "cfp",
+        "name": "Call for Participation and speaker portal",
+        "purpose": "Configure the call and collect proposals, answers, and event profiles. Speakers manage their own proposals.",
+        "evidence": [
+          "orga-cfp",
+          "cfp-routes",
+          "wizard-finish",
+          "speaker-profile"
+        ]
+      },
+      {
+        "id": "handling",
+        "name": "Organizer proposal handling",
+        "purpose": "Find, inspect and edit proposals, manage speakers, and issue accept, reject or confirm decisions.",
+        "evidence": [
+          "orga-proposals",
+          "orga-list",
+          "orga-decisions",
+          "orga-answers"
+        ]
+      },
+      {
+        "id": "planning",
+        "name": "Schedule planning",
+        "purpose": "Place talks in rooms and times, reset a draft or release a named version.",
+        "evidence": [
+          "orga-schedule",
+          "slot-update",
+          "freeze",
+          "reset"
+        ]
+      },
+      {
+        "id": "publication",
+        "name": "Agenda and feedback",
+        "purpose": "Browse the program and talk pages, consume exports and release feeds, and leave talk feedback.",
+        "evidence": [
+          "agenda-routes",
+          "agenda-grid",
+          "agenda-talk",
+          "feedback-view",
+          "agenda-feed"
+        ]
+      },
+      {
+        "id": "mail",
+        "name": "Event mail",
+        "purpose": "Render messages from templates, manage pending and sent mail, and hand off delivery.",
+        "evidence": [
+          "orga-mail",
+          "mail-template",
+          "outbox",
+          "mail-record"
+        ]
+      },
+      {
+        "id": "import",
+        "name": "Frab import",
+        "purpose": "Management command for creating an event and its published schedule from a Frab XML file.",
+        "evidence": [
+          "boot",
+          "import-frab"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "id": "event",
+      "name": "Event",
+      "kind": "entity",
+      "meaning": "The conference or event, identified in web routes by slug. Owns configuration, the CfP and schedules.",
+      "evidence": [
+        "orga-gate",
+        "event-init",
+        "event-schedules"
+      ]
+    },
+    {
+      "id": "user",
+      "name": "User",
+      "kind": "actor",
+      "meaning": "Account that can speak, organize, or do both through event and proposal relationships.",
+      "evidence": [
+        "proposal",
+        "orga-gate"
+      ]
+    },
+    {
+      "id": "attendee",
+      "name": "Agenda visitor",
+      "kind": "actor",
+      "meaning": "Reader of a public event agenda; can use the feedback entry where eligible.",
+      "evidence": [
+        "agenda-routes",
+        "event-gate",
+        "feedback-view"
+      ]
+    },
+    {
+      "id": "permission",
+      "name": "EventPermission",
+      "kind": "record",
+      "meaning": "Event-scoped organizer authorization and invitation record.",
+      "evidence": [
+        "permission",
+        "orga-gate"
+      ]
+    },
+    {
+      "id": "profile",
+      "name": "SpeakerProfile",
+      "kind": "record",
+      "meaning": "A user profile scoped to an event.",
+      "evidence": [
+        "profile",
+        "speaker-profile"
+      ]
+    },
+    {
+      "id": "cfp",
+      "name": "CfP",
+      "kind": "entity",
+      "meaning": "Call for Participation with text, default submission type, and optional deadline.",
+      "evidence": [
+        "cfp-model"
+      ]
+    },
+    {
+      "id": "submission",
+      "name": "Submission",
+      "kind": "entity",
+      "meaning": "Proposal with a stable code, event, speakers and state. In domain queries, accepted and confirmed submissions are talks.",
+      "evidence": [
+        "proposal",
+        "states",
+        "proposal-identity"
+      ]
+    },
+    {
+      "id": "type",
+      "name": "SubmissionType",
+      "kind": "entity",
+      "meaning": "Event-owned proposal category and fallback duration in minutes.",
+      "evidence": [
+        "type",
+        "proposal-identity",
+        "slot-update"
+      ]
+    },
+    {
+      "id": "question",
+      "name": "Question",
+      "kind": "entity",
+      "meaning": "Event-defined prompt with a variant and optional answer choices.",
+      "evidence": [
+        "question",
+        "wizard-finish"
+      ]
+    },
+    {
+      "id": "answer",
+      "name": "Answer",
+      "kind": "record",
+      "meaning": "A submission response to a question, optionally linked to choices.",
+      "evidence": [
+        "question",
+        "speaker-edit"
+      ]
+    },
+    {
+      "id": "schedule",
+      "name": "Schedule",
+      "kind": "artifact",
+      "meaning": "Draft when version is null, or a versioned release with a publication time in the normal path.",
+      "evidence": [
+        "schedule",
+        "event-schedules",
+        "freeze"
+      ]
+    },
+    {
+      "id": "slot",
+      "name": "TalkSlot",
+      "kind": "record",
+      "meaning": "Placement of a submission in one schedule, with optional room and times and a visibility flag.",
+      "evidence": [
+        "slot"
+      ]
+    },
+    {
+      "id": "room",
+      "name": "Room",
+      "kind": "entity",
+      "meaning": "Venue space with a position and optional capacity.",
+      "evidence": [
+        "room",
+        "orga-settings"
+      ]
+    },
+    {
+      "id": "template",
+      "name": "MailTemplate",
+      "kind": "entity",
+      "meaning": "Event-owned localized template for generating messages.",
+      "evidence": [
+        "event-init",
+        "mail-template"
+      ]
+    },
+    {
+      "id": "mail",
+      "name": "QueuedMail",
+      "kind": "record",
+      "meaning": "Rendered event message addressed by email, pending until a sent time is stored.",
+      "evidence": [
+        "mail-record"
+      ]
+    },
+    {
+      "id": "feedback",
+      "name": "Feedback",
+      "kind": "record",
+      "meaning": "Feedback on a talk, either general or directed to a speaker.",
+      "evidence": [
+        "feedback",
+        "feedback-view"
+      ]
+    },
+    {
+      "id": "activity",
+      "name": "Activity log",
+      "kind": "record",
+      "meaning": "Actor-attributed history such as submission decisions and schedule releases.",
+      "evidence": [
+        "accept",
+        "confirm",
+        "freeze"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "event-cfp",
+      "from": "event",
+      "to": "cfp",
+      "relationship": "Owns a CfP, seeded at normal event creation.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "1"
+      },
+      "evidence": [
+        "cfp-model",
+        "event-init"
+      ]
+    },
+    {
+      "id": "permission-event",
+      "from": "permission",
+      "to": "event",
+      "relationship": "Scopes an organizer grant or invitation to an event.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "permission",
+        "orga-gate"
+      ]
+    },
+    {
+      "id": "permission-user",
+      "from": "permission",
+      "to": "user",
+      "relationship": "Can grant organizer access to a user. Superuser access to organizer routes is handled separately.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "permission",
+        "orga-gate"
+      ]
+    },
+    {
+      "id": "profile-user",
+      "from": "profile",
+      "to": "user",
+      "relationship": "Describes a speaker account.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "profile"
+      ]
+    },
+    {
+      "id": "profile-event",
+      "from": "profile",
+      "to": "event",
+      "relationship": "Scopes the profile to the event.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "profile"
+      ]
+    },
+    {
+      "id": "proposal-event",
+      "from": "submission",
+      "to": "event",
+      "relationship": "Belongs to an event.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "proposal"
+      ]
+    },
+    {
+      "id": "proposal-speaker",
+      "from": "submission",
+      "to": "user",
+      "relationship": "Associates speakers. The same user may speak on many proposals.",
+      "cardinality": {
+        "targets_per_source": "0..*",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "proposal"
+      ]
+    },
+    {
+      "id": "proposal-type",
+      "from": "submission",
+      "to": "type",
+      "relationship": "Classifies a proposal and supplies its fallback duration.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "proposal",
+        "proposal-identity"
+      ]
+    },
+    {
+      "id": "cfp-type",
+      "from": "cfp",
+      "to": "type",
+      "relationship": "Chooses the default submission type.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "cfp-model"
+      ]
+    },
+    {
+      "id": "type-event",
+      "from": "type",
+      "to": "event",
+      "relationship": "Belongs to an event.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "type"
+      ]
+    },
+    {
+      "id": "question-event",
+      "from": "question",
+      "to": "event",
+      "relationship": "Defines a prompt for the event.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "question"
+      ]
+    },
+    {
+      "id": "answer-question",
+      "from": "answer",
+      "to": "question",
+      "relationship": "Responds to one prompt.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "question"
+      ]
+    },
+    {
+      "id": "answer-proposal",
+      "from": "answer",
+      "to": "submission",
+      "relationship": "Attaches to a proposal.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "question"
+      ]
+    },
+    {
+      "id": "schedule-event",
+      "from": "schedule",
+      "to": "event",
+      "relationship": "Belongs to one event; normal operation selects one null-version WIP and zero or more released versions.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "schedule",
+        "event-init",
+        "event-schedules"
+      ]
+    },
+    {
+      "id": "slot-schedule",
+      "from": "slot",
+      "to": "schedule",
+      "relationship": "Belongs to one version or WIP. There is at most one slot per submission per schedule.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "slot"
+      ]
+    },
+    {
+      "id": "slot-proposal",
+      "from": "slot",
+      "to": "submission",
+      "relationship": "References the live proposal across schedule versions.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "slot",
+        "copy"
+      ]
+    },
+    {
+      "id": "slot-room",
+      "from": "slot",
+      "to": "room",
+      "relationship": "May be placed in a room, scoped to the event by the placement view.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "slot",
+        "slot-update"
+      ]
+    },
+    {
+      "id": "room-event",
+      "from": "room",
+      "to": "event",
+      "relationship": "Belongs to an event.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "room"
+      ]
+    },
+    {
+      "id": "template-event",
+      "from": "template",
+      "to": "event",
+      "relationship": "Belongs to an event with configured decision and acknowledgment templates.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "mail-template",
+        "event-init"
+      ]
+    },
+    {
+      "id": "mail-event",
+      "from": "mail",
+      "to": "event",
+      "relationship": "Belongs to one event outbox or sent list.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "mail-record",
+        "outbox"
+      ]
+    },
+    {
+      "id": "feedback-proposal",
+      "from": "feedback",
+      "to": "submission",
+      "relationship": "Comments on a talk.",
+      "cardinality": {
+        "targets_per_source": "1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "feedback"
+      ]
+    },
+    {
+      "id": "feedback-speaker",
+      "from": "feedback",
+      "to": "user",
+      "relationship": "May target a particular speaker.",
+      "cardinality": {
+        "targets_per_source": "0..1",
+        "sources_per_target": "0..*"
+      },
+      "evidence": [
+        "feedback"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "intake-and-edit",
+      "name": "Who can create, inspect and edit a proposal?",
+      "form": "decision-table",
+      "concepts": [
+        "event",
+        "cfp",
+        "user",
+        "permission",
+        "profile",
+        "submission",
+        "type",
+        "question",
+        "answer",
+        "mail"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "orga-gate",
+          "event-gate",
+          "login-gate",
+          "orga-proposals",
+          "cfp-routes"
+        ],
+        "answerable": [
+          "Which routes admit organizers or linked speakers?",
+          "When are new proposals and changes saved, and what is created with them?"
+        ],
+        "excluded": [
+          {
+            "question": "Authentication recovery, invitation redemption and account deletion details",
+            "inspect": [
+              "cfp-routes",
+              "orga-invite",
+              "orga-settings"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "Framework exception handling for an unresolved organizer event and runtime behavior of speaker membership saves",
+            "inspect": [
+              "orga-gate",
+              "orga-speakers"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "organizer-access",
+          "cells": {
+            "input": "Organizer event route",
+            "condition": "Existing event; signed-in user is superuser or has is_orga permission for this event",
+            "outcome": "Continue to event view",
+            "effects": "Anonymous access to these routes redirects to organizer login. Other signed-in users get permission denied."
+          },
+          "evidence": [
+            "orga-gate",
+            "settings"
+          ]
+        },
+        {
+          "id": "event-access",
+          "cells": {
+            "input": "Dispatch chained through EventPageMixin",
+            "condition": "Missing event, or private event without an authenticated matching is_orga record",
+            "outcome": "404",
+            "effects": "Applies to the chained paths, including wizard and agenda. Speaker confirm and withdraw have their own dispatch implementations."
+          },
+          "evidence": [
+            "event-gate",
+            "speaker-confirm",
+            "speaker-withdraw"
+          ]
+        },
+        {
+          "id": "speaker-lookup",
+          "cells": {
+            "input": "Speaker portal list or single proposal lookup",
+            "condition": "For ordinary list and edit dispatch, login and event gates pass. Single lookup requires linked user and event.",
+            "outcome": "List own non-deleted proposals or resolve by exact code, falling back to numeric ID",
+            "effects": "Lookup miss gives 404. Confirmation and withdrawal use this lookup too."
+          },
+          "evidence": [
+            "login-gate",
+            "speaker-lookup",
+            "states",
+            "test-speaker"
+          ]
+        },
+        {
+          "id": "cfp-closed",
+          "cells": {
+            "input": "Wizard step GET or POST",
+            "condition": "Deadline exists and current time is later",
+            "outcome": "Error and redirect to event start",
+            "effects": "Wizard does not process this request. The start shortcut only redirects to the first step."
+          },
+          "evidence": [
+            "wizard-gates",
+            "cfp-model"
+          ]
+        },
+        {
+          "id": "cfp-create",
+          "cells": {
+            "input": "Valid completed wizard",
+            "condition": "CfP open, including equality at deadline or no deadline",
+            "outcome": "New submitted proposal with a code and linked speaker",
+            "effects": "Uses existing signed-in account or user form result, then saves event profile, requests immediate acknowledgment send, saves any answers, logs creation, signs in and redirects to my submissions. Questions step depends on event questions and user step on login state. No slot is created."
+          },
+          "evidence": [
+            "wizard-gates",
+            "wizard-finish",
+            "proposal",
+            "proposal-identity",
+            "mail-template",
+            "mail-record"
+          ]
+        },
+        {
+          "id": "orga-inspect",
+          "cells": {
+            "input": "Organizer submission list, detail or questions",
+            "condition": "Access gate passes and proposal exists for detail",
+            "outcome": "List can search, filter and sort; detail shows proposal and answer pages show stored responses",
+            "effects": "Name, nick, code and title can be searched. Questions view supplies the same answer set for each speaker. Review decisions use separate routes."
+          },
+          "evidence": [
+            "orga-list",
+            "orga-create",
+            "orga-answers",
+            "orga-decisions"
+          ]
+        },
+        {
+          "id": "orga-create",
+          "cells": {
+            "input": "Valid organizer create form",
+            "condition": "Event route allowed; email and event submission type supplied",
+            "outcome": "New submitted proposal",
+            "effects": "Attaches existing account by email or creates one and queues a password setup invitation. No CfP deadline gate or slot creation in this path."
+          },
+          "evidence": [
+            "orga-create",
+            "orga-invite",
+            "orga-form",
+            "proposal"
+          ]
+        },
+        {
+          "id": "orga-edit",
+          "cells": {
+            "input": "Valid organizer edit form",
+            "condition": "Event route allowed; proposal found by case-insensitive code in normal manager",
+            "outcome": "Content saved without changing state",
+            "effects": "Form includes duration, type and content, with no state field or speaker editability gate. Existing slot fields are not recalculated here."
+          },
+          "evidence": [
+            "orga-create",
+            "orga-form",
+            "orga-decisions"
+          ]
+        },
+        {
+          "id": "speaker-edit",
+          "cells": {
+            "input": "Speaker edit POST",
+            "condition": "Both forms valid and state is submitted with open CfP, or accepted or confirmed regardless of deadline",
+            "outcome": "Save proposal fields and upsert or clear applicable answers",
+            "effects": "Log proposal update if content form changed. Redirect to my submissions. No state or slot placement update."
+          },
+          "evidence": [
+            "speaker-edit",
+            "proposal-identity",
+            "test-speaker"
+          ]
+        },
+        {
+          "id": "speaker-edit-denied",
+          "cells": {
+            "input": "Speaker edit POST",
+            "condition": "Either form invalid, or valid forms but proposal fails editability guard",
+            "outcome": "Invalid form response, or error and redirect for valid read-only submission",
+            "effects": "No edit save through this branch."
+          },
+          "evidence": [
+            "speaker-edit",
+            "proposal-identity",
+            "test-speaker"
+          ]
+        },
+        {
+          "id": "existing-speaker",
+          "cells": {
+            "input": "Organizer add-speaker request",
+            "condition": "User resolved and already linked",
+            "outcome": "Warning and redirect",
+            "effects": "No duplicate association. For a new association the view adds the relation before calling a separate user save and logging. Unknown user input can reach account creation."
+          },
+          "evidence": [
+            "orga-speakers",
+            "orga-invite"
+          ]
+        },
+        {
+          "id": "speaker-membership",
+          "cells": {
+            "input": "Organizer speaker add or remove",
+            "condition": "Add resolves email or nickname, or attempts account creation for an unknown identifier. Remove looks up a supplied nickname.",
+            "outcome": "Add or remove the proposal-speaker association",
+            "effects": "Membership write precedes a separate user save and activity log. Removal of a known account that is already absent warns and redirects. Unknown nickname lookup on removal is uncaught. Membership changes do not edit slot placement."
+          },
+          "evidence": [
+            "orga-speakers",
+            "orga-invite"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "proposal-decisions",
+      "name": "Which proposal state changes actually run?",
+      "form": "state-machine",
+      "concepts": [
+        "user",
+        "permission",
+        "submission",
+        "schedule",
+        "slot",
+        "mail",
+        "activity"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "orga-proposals",
+          "orga-decisions",
+          "orga-list",
+          "cfp-routes",
+          "speaker-withdraw",
+          "speaker-confirm",
+          "cancel",
+          "model-withdraw"
+        ],
+        "answerable": [
+          "Which state and actor guards apply to accept, reject, confirm, withdraw, cancel and delete?",
+          "Which state changes alter the draft, queue messages or return a no-op?"
+        ],
+        "excluded": [
+          {
+            "question": "Frab import initializes confirmed submissions directly; XML mapping and import failure paths",
+            "inspect": [
+              "import-frab"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "Database/backend-specific concurrency or simultaneous transitions",
+            "inspect": [
+              "accept",
+              "reject",
+              "freeze",
+              "config"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "from",
+        "trigger",
+        "guard",
+        "to",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "accept",
+          "cells": {
+            "from": "submitted or rejected",
+            "trigger": "Organizer accept dispatch",
+            "guard": "Authorized event organizer and proposal found",
+            "to": "accepted",
+            "effects": "Save state, log organizer acceptance, insert one visible but unplaced WIP slot, then queue one acceptance message per linked speaker in proposal content locale. Success message and detail redirect."
+          },
+          "evidence": [
+            "orga-decisions",
+            "accept",
+            "slot",
+            "mail-template",
+            "test-orga"
+          ]
+        },
+        {
+          "id": "accept-denied",
+          "cells": {
+            "from": "Any other reachable state",
+            "trigger": "Organizer accept dispatch",
+            "guard": "State guard fails",
+            "to": "unchanged",
+            "effects": "SubmissionError caught; error message and detail redirect. No slot or mail effect. Force flag is available to model callers only in this scope."
+          },
+          "evidence": [
+            "orga-decisions",
+            "accept",
+            "test-decisions"
+          ]
+        },
+        {
+          "id": "accept-fails-after-save",
+          "cells": {
+            "from": "submitted or rejected",
+            "trigger": "Organizer or model acceptance",
+            "guard": "Insert collides with an existing WIP slot or a later mail operation fails",
+            "to": "accepted already saved before the failing operation",
+            "effects": "The method is not atomic and the view catches only SubmissionError. Existing placement can survive a duplicate-slot failure, or only some messages can be queued on a later failure. Retrying through normal organizer accept then fails the state guard."
+          },
+          "evidence": [
+            "accept",
+            "slot",
+            "orga-decisions",
+            "config"
+          ]
+        },
+        {
+          "id": "reject",
+          "cells": {
+            "from": "Any non-deleted state, including confirmed, withdrawn, canceled and rejected",
+            "trigger": "Organizer reject dispatch",
+            "guard": "Authorized organizer and proposal found; reject has no source-state guard",
+            "to": "rejected",
+            "effects": "Save, log organizer rejection, delete current WIP slot if any, queue rejection mail per linked speaker in content locale, then success message and detail redirect. Repeated reject queues again. Released slot flags and placements remain as stored."
+          },
+          "evidence": [
+            "orga-decisions",
+            "reject",
+            "states",
+            "mail-template",
+            "test-decisions"
+          ]
+        },
+        {
+          "id": "organizer-confirm",
+          "cells": {
+            "from": "accepted",
+            "trigger": "Organizer confirm dispatch",
+            "guard": "Authorized organizer and proposal found",
+            "to": "confirmed",
+            "effects": "Save state and log organizer confirmation. Success message and detail redirect. No slot creation, visibility recalculation or mail."
+          },
+          "evidence": [
+            "orga-decisions",
+            "confirm",
+            "test-orga"
+          ]
+        },
+        {
+          "id": "organizer-confirm-denied",
+          "cells": {
+            "from": "Any other reachable state, including confirmed",
+            "trigger": "Organizer confirm dispatch",
+            "guard": "State guard fails",
+            "to": "unchanged",
+            "effects": "SubmissionError caught, error message and detail redirect. Force exists at model level."
+          },
+          "evidence": [
+            "orga-decisions",
+            "confirm"
+          ]
+        },
+        {
+          "id": "speaker-confirm",
+          "cells": {
+            "from": "accepted",
+            "trigger": "Speaker confirm dispatch",
+            "guard": "Signed in and linked to resolved event proposal",
+            "to": "confirmed",
+            "effects": "Save state and log speaker confirmation. Success message and redirect to my submissions. No slot or mail write."
+          },
+          "evidence": [
+            "speaker-confirm",
+            "speaker-lookup",
+            "confirm",
+            "test-speaker"
+          ]
+        },
+        {
+          "id": "speaker-reconfirm",
+          "cells": {
+            "from": "confirmed",
+            "trigger": "Speaker confirm dispatch",
+            "guard": "Signed in and linked to proposal",
+            "to": "unchanged",
+            "effects": "Already-confirmed success message and redirect. Model confirm is skipped."
+          },
+          "evidence": [
+            "speaker-confirm",
+            "test-speaker"
+          ]
+        },
+        {
+          "id": "speaker-confirm-denied",
+          "cells": {
+            "from": "Other reachable state or no authorized match",
+            "trigger": "Speaker confirm dispatch",
+            "guard": "Wrong state, anonymous user, or proposal lookup miss",
+            "to": "unchanged",
+            "effects": "Wrong state yields error and redirect to my submissions. Anonymous user redirects to event login before lookup. Missing match yields 404."
+          },
+          "evidence": [
+            "speaker-confirm",
+            "speaker-lookup",
+            "test-speaker"
+          ]
+        },
+        {
+          "id": "speaker-withdraw",
+          "cells": {
+            "from": "submitted",
+            "trigger": "Speaker withdraw dispatch",
+            "guard": "Event-scoped lookup matches speaker and proposal; no deadline check",
+            "to": "withdrawn",
+            "effects": "Direct state save, withdrawal activity, success message and my submissions redirect. This dispatch does not call the model withdrawal method and leaves any existing slot untouched. It does not chain through the login or event page mixins."
+          },
+          "evidence": [
+            "speaker-withdraw",
+            "speaker-lookup",
+            "test-speaker"
+          ]
+        },
+        {
+          "id": "speaker-withdraw-denied",
+          "cells": {
+            "from": "Other reachable state or no matching proposal",
+            "trigger": "Speaker withdraw dispatch",
+            "guard": "State ineligible or lookup misses",
+            "to": "unchanged",
+            "effects": "Ineligible state yields error and my submissions redirect. A failed code and legacy ID lookup yields 404; anonymous lookup exception behavior remains unverified."
+          },
+          "evidence": [
+            "speaker-withdraw",
+            "speaker-lookup",
+            "test-speaker"
+          ]
+        },
+        {
+          "id": "organizer-delete",
+          "cells": {
+            "from": "Any non-deleted state",
+            "trigger": "Organizer delete POST",
+            "guard": "Authorized organizer and proposal found",
+            "to": "deleted",
+            "effects": "Soft-delete state, remove WIP slot, log deletion with orga=False and redirect to organizer list. Default proposal queries exclude it. GET renders deletion page."
+          },
+          "evidence": [
+            "orga-list",
+            "model-remove",
+            "states",
+            "test-orga"
+          ]
+        },
+        {
+          "id": "model-cancel",
+          "cells": {
+            "from": "accepted or confirmed",
+            "trigger": "Direct Submission.cancel call",
+            "guard": "State matches; no registered web action in the traced route set",
+            "to": "canceled",
+            "effects": "Save, log as organizer, remove WIP slot. No mail. For other states raises SubmissionError before writing."
+          },
+          "evidence": [
+            "cancel",
+            "orga-proposals",
+            "cfp-routes",
+            "test-decisions"
+          ]
+        },
+        {
+          "id": "model-withdraw",
+          "cells": {
+            "from": "submitted",
+            "trigger": "Direct Submission.withdraw call",
+            "guard": "State matches",
+            "to": "withdrawn",
+            "effects": "Save state, remove WIP slot, log as non-organizer. For other states raises SubmissionError before writing."
+          },
+          "evidence": [
+            "model-withdraw",
+            "test-decisions"
+          ]
+        },
+        {
+          "id": "advertised-transitions",
+          "cells": {
+            "from": "Any state",
+            "trigger": "Consult valid_next_states or organizer buttons",
+            "guard": "Documentation or rendering only",
+            "to": "unchanged",
+            "effects": "The declaration has no production caller in this snapshot. It lists transitions to submitted absent from these web actions and omits transitions actually allowed by reject. Organizer accept, confirm and reject mutate in dispatch, with no POST-only condition in those view bodies."
+          },
+          "evidence": [
+            "states",
+            "orga-buttons",
+            "orga-decisions",
+            "orga-proposals"
+          ]
+        },
+        {
+          "id": "review-record",
+          "cells": {
+            "from": "Any proposal state",
+            "trigger": "Organizer reads proposal and answers",
+            "guard": "Organizer proposal route inventory",
+            "to": "unchanged",
+            "effects": "Organizer review in this route set consists of reading proposal content and answers, then issuing a decision. The registered submission routes expose no reviewer assignment, scoring or review record. The separate Feedback model belongs to agenda talk feedback."
+          },
+          "evidence": [
+            "orga-proposals",
+            "orga-answers",
+            "orga-decisions",
+            "agenda-routes",
+            "feedback-view"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schedule-publication",
+      "name": "When do proposal decisions become visible in the agenda?",
+      "form": "decision-table",
+      "concepts": [
+        "event",
+        "submission",
+        "schedule",
+        "slot",
+        "room",
+        "user",
+        "mail",
+        "activity"
+      ],
+      "coverage": {
+        "status": "bounded",
+        "entrypoints": [
+          "orga-schedule",
+          "agenda-routes",
+          "event-schedules",
+          "freeze",
+          "reset"
+        ],
+        "answerable": [
+          "Which drafts and released versions do the organizer and visitor entry points read?",
+          "How do placement, publishing, later proposal decisions and reset affect public slots?",
+          "When is schedule mail queued and when is delivery requested?"
+        ],
+        "excluded": [
+          {
+            "question": "Browser editor constraints and individual export and feed payload fields",
+            "inspect": [
+              "orga-schedule",
+              "agenda-export",
+              "agenda-feed"
+            ]
+          },
+          {
+            "question": "Frab import bypasses decision handlers and releases with speaker mail disabled",
+            "inspect": [
+              "import-frab"
+            ]
+          }
+        ],
+        "unresolved": [
+          {
+            "question": "Blank release version behavior across configured backends and malformed inputs",
+            "inspect": [
+              "schedule-ui",
+              "release-form",
+              "schedule",
+              "freeze"
+            ]
+          },
+          {
+            "question": "Actual email transport and delivery receipt",
+            "inspect": [
+              "mail-record",
+              "config"
+            ]
+          }
+        ]
+      },
+      "columns": [
+        "input",
+        "condition",
+        "outcome",
+        "effects"
+      ],
+      "rows": [
+        {
+          "id": "select-draft",
+          "cells": {
+            "input": "Organizer talk list",
+            "condition": "Version omitted or explicit existing version supplied",
+            "outcome": "Return all slots from WIP or selected schedule",
+            "effects": "Includes unplaced and hidden slots with current proposal state and metadata. Current public schedule means latest non-null publication time; WIP selector uses null version."
+          },
+          "evidence": [
+            "slot-list",
+            "event-schedules"
+          ]
+        },
+        {
+          "id": "place-draft",
+          "cells": {
+            "input": "Organizer slot PATCH",
+            "condition": "Slot belongs to event WIP and input parses",
+            "outcome": "Persist room and start/end",
+            "effects": "Room is looked up within event. Start sets end using proposal duration or type fallback; absent or falsey start clears both times, absent or falsey room clears room. State and visibility are untouched. View has no overlap or event-date validation."
+          },
+          "evidence": [
+            "slot-update",
+            "proposal-identity"
+          ]
+        },
+        {
+          "id": "place-missing",
+          "cells": {
+            "input": "Organizer slot PATCH",
+            "condition": "ID not in current event WIP, including released slot IDs",
+            "outcome": "Empty JSON object",
+            "effects": "No changes. Invalid timestamp, JSON or missing room lookup is not handled by the view."
+          },
+          "evidence": [
+            "slot-update"
+          ]
+        },
+        {
+          "id": "release-duplicate",
+          "cells": {
+            "input": "Organizer release POST",
+            "condition": "Existing schedule has the requested version",
+            "outcome": "Error and redirect",
+            "effects": "No freeze. Handler calls is_valid but ignores its Boolean and indexes cleaned_data; missing cleaned version can fail before a redirect."
+          },
+          "evidence": [
+            "schedule-ui",
+            "release-form"
+          ]
+        },
+        {
+          "id": "freeze",
+          "cells": {
+            "input": "Organizer release POST with new nonempty name",
+            "condition": "Existing WIP selected",
+            "outcome": "WIP becomes a published version; new WIP receives copies of all slots",
+            "effects": "In one atomic method, set version and published time, log, set each released slot visible iff start is present and live state is confirmed, then copy slots including hidden ones and queue any schedule notices. Room is not part of the visibility guard. Freeze rejects a truthy preexisting version."
+          },
+          "evidence": [
+            "schedule-ui",
+            "event-release",
+            "freeze",
+            "copy",
+            "test-schedule"
+          ]
+        },
+        {
+          "id": "agenda-read",
+          "cells": {
+            "input": "Default event agenda grid",
+            "condition": "Event page access passes and current published schedule exists",
+            "outcome": "Render visible slots grouped by event-local date and room",
+            "effects": "A visible slot with a start but no room can pass freeze and still have no grid room to appear in. Without a release, default agenda has a no-schedule branch and the HTML view can fall back to WIP for an organizer."
+          },
+          "evidence": [
+            "agenda-grid",
+            "event-gate",
+            "event-schedules",
+            "freeze"
+          ]
+        },
+        {
+          "id": "agenda-version",
+          "cells": {
+            "input": "Agenda grid request with version query parameter",
+            "condition": "Named version exists",
+            "outcome": "Code returns a QuerySet from selector and then accesses schedule.talks",
+            "effects": "Static mismatch on this path. A missing version normally gives wrong-version; organizer HTML fallback can instead select WIP."
+          },
+          "evidence": [
+            "agenda-grid"
+          ]
+        },
+        {
+          "id": "talk-detail",
+          "cells": {
+            "input": "Public talk detail by code",
+            "condition": "Event page access passes and current release contains a matching visible slot",
+            "outcome": "Return linked live proposal",
+            "effects": "No release, missing slot, or invisible slot gives 404. Read does not recheck proposal state, room or start."
+          },
+          "evidence": [
+            "agenda-talk",
+            "event-gate",
+            "test-public"
+          ]
+        },
+        {
+          "id": "release-lifetime",
+          "cells": {
+            "input": "Organizer rejects or deletes a previously visible talk after release; or speaker edits published proposal",
+            "condition": "No subsequent release yet",
+            "outcome": "Existing published visibility and slot placement remain stored",
+            "effects": "A previously visible talk can still be served by slot lookup after rejection or soft deletion. A title or speaker change can appear through the live proposal reference without release. Publishing the changed WIP updates the current agenda."
+          },
+          "evidence": [
+            "reject",
+            "model-remove",
+            "speaker-edit",
+            "orga-create",
+            "copy",
+            "agenda-talk",
+            "agenda-grid",
+            "event-schedules"
+          ]
+        },
+        {
+          "id": "reset-draft",
+          "cells": {
+            "input": "Organizer reset using a released version",
+            "condition": "Selected version exists and is truthy",
+            "outcome": "Replace WIP with copies of selected version slots plus WIP-only submissions",
+            "effects": "When both schedules contain the same submission, selected version placement and visibility win. Reset does not change proposal state or republish, so slots removed by earlier decisions can reenter WIP. No state filter is applied on reset; a later freeze applies its visibility predicate. Reset is not wrapped in its own atomic block."
+          },
+          "evidence": [
+            "schedule-ui",
+            "reset",
+            "copy",
+            "freeze",
+            "test-schedule"
+          ]
+        },
+        {
+          "id": "reset-invalid",
+          "cells": {
+            "input": "Organizer reset with invalid version",
+            "condition": "Lookup fails or the selected schedule is unversioned",
+            "outcome": "Lookup exception or unfreeze exception, respectively",
+            "effects": "View has no handler for these branches."
+          },
+          "evidence": [
+            "schedule-ui",
+            "reset"
+          ]
+        },
+        {
+          "id": "first-release-mail",
+          "cells": {
+            "input": "First release with notifications enabled",
+            "condition": "No earlier published schedule",
+            "outcome": "Queue schedule mail to speakers associated with slots",
+            "effects": "Recipient and slot selection do not filter visibility, room, or start in the first-release branch. Queued records are pending."
+          },
+          "evidence": [
+            "changes",
+            "notify",
+            "mail-record"
+          ]
+        },
+        {
+          "id": "later-release-mail",
+          "cells": {
+            "input": "Later release with notifications enabled",
+            "condition": "Compare visible slots in this and the previous release",
+            "outcome": "Queue per-speaker notices for new or moved talks",
+            "effects": "Comparison uses presence by submission, room gained/lost, and changed start or room. Removed talks enter the diff but do not add recipients. No mail if changes are empty or only cancellations."
+          },
+          "evidence": [
+            "changes",
+            "notify"
+          ]
+        },
+        {
+          "id": "send-mail",
+          "cells": {
+            "input": "Organizer outbox send one or all pending",
+            "condition": "Event mail exists and has no sent timestamp",
+            "outcome": "Invoke delivery task and save sent timestamp once the task invocation returns",
+            "effects": "Already sent single item yields error. A queued acceptance, rejection or schedule mail is created before this send step; database sent timestamp does not establish recipient delivery."
+          },
+          "evidence": [
+            "outbox",
+            "mail-template",
+            "mail-record"
+          ]
+        },
+        {
+          "id": "reaccept-after-reset",
+          "cells": {
+            "input": "Reject a released talk, reset from that release, then accept again",
+            "condition": "Rejection removed the WIP slot; reset restored the historical slot for the now-rejected proposal",
+            "outcome": "Acceptance passes its state guard and then hits submission/schedule slot uniqueness",
+            "effects": "Counterexample to assuming every rejected proposal has no WIP slot. State save and acceptance log precede the insert. See accept-fails-after-save in proposal-decisions."
+          },
+          "evidence": [
+            "accept",
+            "reject",
+            "reset",
+            "slot"
+          ]
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "boot",
+      "kind": "source",
+      "path": "src/manage.py",
+      "locator": "L1-L10",
+      "note": "Django management entry point"
+    },
+    {
+      "id": "root",
+      "kind": "source",
+      "path": "src/pretalx/urls.py",
+      "locator": "L9-L20",
+      "note": "Three built-in namespaces and debug routes"
+    },
+    {
+      "id": "settings",
+      "kind": "source",
+      "path": "src/pretalx/settings.py",
+      "locator": "L151-L186",
+      "note": "Built-in apps and event permission middleware"
+    },
+    {
+      "id": "config",
+      "kind": "source",
+      "path": "src/pretalx/settings.py",
+      "locator": "L38-L62",
+      "note": "Debug, email and database configuration"
+    },
+    {
+      "id": "orga-settings",
+      "kind": "source",
+      "path": "src/pretalx/orga/urls.py",
+      "locator": "L71-L87",
+      "note": "Speaker, team, event and room administration"
+    },
+    {
+      "id": "orga-cfp",
+      "kind": "source",
+      "path": "src/pretalx/orga/urls.py",
+      "locator": "L20-L35",
+      "note": "Event dashboard and CfP configuration routes"
+    },
+    {
+      "id": "orga-proposals",
+      "kind": "source",
+      "path": "src/pretalx/orga/urls.py",
+      "locator": "L54-L69",
+      "note": "Organizer submission route inventory"
+    },
+    {
+      "id": "orga-schedule",
+      "kind": "source",
+      "path": "src/pretalx/orga/urls.py",
+      "locator": "L89-L95",
+      "note": "Organizer schedule route inventory"
+    },
+    {
+      "id": "orga-mail",
+      "kind": "source",
+      "path": "src/pretalx/orga/urls.py",
+      "locator": "L37-L52",
+      "note": "Templates, outbox and sent mail routes"
+    },
+    {
+      "id": "cfp-routes",
+      "kind": "source",
+      "path": "src/pretalx/cfp/urls.py",
+      "locator": "L8-L38",
+      "note": "Event pages, wizard, account and speaker routes"
+    },
+    {
+      "id": "agenda-routes",
+      "kind": "source",
+      "path": "src/pretalx/agenda/urls.py",
+      "locator": "L7-L22",
+      "note": "Public agenda, exports, feed, location and feedback routes"
+    },
+    {
+      "id": "orga-gate",
+      "kind": "source",
+      "path": "src/pretalx/common/middleware.py",
+      "locator": "L24-L63",
+      "note": "Event resolution and organizer authorization"
+    },
+    {
+      "id": "event-gate",
+      "kind": "source",
+      "path": "src/pretalx/cfp/views/event.py",
+      "locator": "L16-L31",
+      "note": "Public or permitted private event pages"
+    },
+    {
+      "id": "login-gate",
+      "kind": "source",
+      "path": "src/pretalx/cfp/views/event.py",
+      "locator": "L87-L95",
+      "note": "Event page mixin with login requirement"
+    },
+    {
+      "id": "event-init",
+      "kind": "source",
+      "path": "src/pretalx/event/models/event.py",
+      "locator": "L173-L203",
+      "note": "New events seed CfP, WIP schedule and mail templates"
+    },
+    {
+      "id": "event-schedules",
+      "kind": "source",
+      "path": "src/pretalx/event/models/event.py",
+      "locator": "L209-L216",
+      "note": "Cached WIP and latest published selectors"
+    },
+    {
+      "id": "event-release",
+      "kind": "source",
+      "path": "src/pretalx/event/models/event.py",
+      "locator": "L254-L255",
+      "note": "Event release delegates to WIP freeze"
+    },
+    {
+      "id": "cfp-model",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/cfp.py",
+      "locator": "L9-L39",
+      "note": "CfP binding, default type and deadline rule"
+    },
+    {
+      "id": "wizard-gates",
+      "kind": "source",
+      "path": "src/pretalx/cfp/views/wizard.py",
+      "locator": "L17-L67",
+      "note": "Wizard composition and open check on GET and POST"
+    },
+    {
+      "id": "wizard-finish",
+      "kind": "source",
+      "path": "src/pretalx/cfp/views/wizard.py",
+      "locator": "L98-L140",
+      "note": "Submission, account, profile, acknowledgment, answers and completion"
+    },
+    {
+      "id": "states",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L19-L60",
+      "note": "State labels, unused next-state mapping and managers"
+    },
+    {
+      "id": "proposal",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L63-L93",
+      "note": "Proposal identity, event, type, speakers and initial state"
+    },
+    {
+      "id": "proposal-identity",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L158-L181",
+      "note": "Code generation, edit eligibility and duration fallback"
+    },
+    {
+      "id": "confirm",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L183-L189",
+      "note": "Confirmation guard, save and activity log"
+    },
+    {
+      "id": "accept",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L191-L206",
+      "note": "Acceptance guard, state and slot/mail order"
+    },
+    {
+      "id": "reject",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L208-L220",
+      "note": "Unguarded rejection, draft cleanup and queued mail"
+    },
+    {
+      "id": "cancel",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L222-L231",
+      "note": "Model-only cancellation in the traced route inventory"
+    },
+    {
+      "id": "model-withdraw",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L233-L240",
+      "note": "Model withdrawal has draft cleanup"
+    },
+    {
+      "id": "model-remove",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L242-L247",
+      "note": "Soft deletion with draft cleanup"
+    },
+    {
+      "id": "feedback-gate",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/submission.py",
+      "locator": "L272-L287",
+      "note": "Current slot lookup and feedback timing predicate"
+    },
+    {
+      "id": "orga-decisions",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/submission.py",
+      "locator": "L61-L99",
+      "note": "Event-scoped lookup and organizer decision dispatch"
+    },
+    {
+      "id": "orga-buttons",
+      "kind": "source",
+      "path": "src/pretalx/orga/templates/orga/submission/content.html",
+      "locator": "L21-L33",
+      "note": "Buttons and state conditions in detail view"
+    },
+    {
+      "id": "orga-create",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/submission.py",
+      "locator": "L175-L221",
+      "note": "Organizer content form persistence and speaker attachment"
+    },
+    {
+      "id": "orga-form",
+      "kind": "source",
+      "path": "src/pretalx/orga/forms/submission.py",
+      "locator": "L8-L25",
+      "note": "Organizer fields and event-scoped type choices"
+    },
+    {
+      "id": "orga-list",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/submission.py",
+      "locator": "L224-L250",
+      "note": "Listing, filtering, sorting and deletion"
+    },
+    {
+      "id": "orga-invite",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/submission.py",
+      "locator": "L21-L58",
+      "note": "New account and queued password setup invitation"
+    },
+    {
+      "id": "orga-speakers",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/submission.py",
+      "locator": "L102-L151",
+      "note": "Speaker membership operations and duplicate branch"
+    },
+    {
+      "id": "orga-answers",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/submission.py",
+      "locator": "L154-L172",
+      "note": "Organizer question-answer display"
+    },
+    {
+      "id": "speaker-lookup",
+      "kind": "source",
+      "path": "src/pretalx/cfp/views/user.py",
+      "locator": "L66-L89",
+      "note": "Speaker membership and code or legacy numeric ID lookup"
+    },
+    {
+      "id": "speaker-withdraw",
+      "kind": "source",
+      "path": "src/pretalx/cfp/views/user.py",
+      "locator": "L92-L106",
+      "note": "Speaker withdrawal overrides dispatch and updates state directly"
+    },
+    {
+      "id": "speaker-confirm",
+      "kind": "source",
+      "path": "src/pretalx/cfp/views/user.py",
+      "locator": "L109-L122",
+      "note": "Speaker confirmation override and response branches"
+    },
+    {
+      "id": "speaker-edit",
+      "kind": "source",
+      "path": "src/pretalx/cfp/views/user.py",
+      "locator": "L125-L194",
+      "note": "Speaker form validation and content/answer saves"
+    },
+    {
+      "id": "speaker-profile",
+      "kind": "source",
+      "path": "src/pretalx/cfp/views/user.py",
+      "locator": "L19-L63",
+      "note": "Account and event profile updates"
+    },
+    {
+      "id": "permission",
+      "kind": "source",
+      "path": "src/pretalx/person/models/permission.py",
+      "locator": "L7-L24",
+      "note": "Event permission, user and invitation fields"
+    },
+    {
+      "id": "profile",
+      "kind": "source",
+      "path": "src/pretalx/person/models/profile.py",
+      "locator": "L12-L23",
+      "note": "Event-specific user profile"
+    },
+    {
+      "id": "type",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/type.py",
+      "locator": "L11-L29",
+      "note": "Event submission type and default duration"
+    },
+    {
+      "id": "question",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/question.py",
+      "locator": "L28-L102",
+      "note": "Event questions, options and answers"
+    },
+    {
+      "id": "room",
+      "kind": "source",
+      "path": "src/pretalx/schedule/models/room.py",
+      "locator": "L8-L30",
+      "note": "Event room fields"
+    },
+    {
+      "id": "feedback",
+      "kind": "source",
+      "path": "src/pretalx/submission/models/feedback.py",
+      "locator": "L7-L28",
+      "note": "Talk feedback record and optional speaker"
+    },
+    {
+      "id": "feedback-view",
+      "kind": "source",
+      "path": "src/pretalx/agenda/views/schedule.py",
+      "locator": "L257-L304",
+      "note": "Feedback read and submission paths"
+    },
+    {
+      "id": "slot",
+      "kind": "source",
+      "path": "src/pretalx/schedule/models/slot.py",
+      "locator": "L8-L40",
+      "note": "Slot links, optional placement and pair uniqueness"
+    },
+    {
+      "id": "copy",
+      "kind": "source",
+      "path": "src/pretalx/schedule/models/slot.py",
+      "locator": "L65-L73",
+      "note": "Slot copy preserves its submission reference"
+    },
+    {
+      "id": "schedule",
+      "kind": "source",
+      "path": "src/pretalx/schedule/models/schedule.py",
+      "locator": "L17-L33",
+      "note": "Schedule relation, release time and version uniqueness"
+    },
+    {
+      "id": "freeze",
+      "kind": "source",
+      "path": "src/pretalx/schedule/models/schedule.py",
+      "locator": "L35-L69",
+      "note": "Atomic publication, visibility update, WIP copy and notifications"
+    },
+    {
+      "id": "reset",
+      "kind": "source",
+      "path": "src/pretalx/schedule/models/schedule.py",
+      "locator": "L71-L105",
+      "note": "Replace WIP from released snapshot plus WIP-only slots"
+    },
+    {
+      "id": "changes",
+      "kind": "source",
+      "path": "src/pretalx/schedule/models/schedule.py",
+      "locator": "L107-L159",
+      "note": "Diff by visible slot, room and start"
+    },
+    {
+      "id": "notify",
+      "kind": "source",
+      "path": "src/pretalx/schedule/models/schedule.py",
+      "locator": "L161-L190",
+      "note": "Pending schedule mail recipients"
+    },
+    {
+      "id": "schedule-ui",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/schedule.py",
+      "locator": "L16-L46",
+      "note": "Release and reset handlers"
+    },
+    {
+      "id": "slot-list",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/schedule.py",
+      "locator": "L68-L103",
+      "note": "Draft or version list with live submission fields"
+    },
+    {
+      "id": "slot-update",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/schedule.py",
+      "locator": "L106-L129",
+      "note": "Draft placement PATCH"
+    },
+    {
+      "id": "release-form",
+      "kind": "source",
+      "path": "src/pretalx/orga/forms/schedule.py",
+      "locator": "L6-L10",
+      "note": "Release version inherits model field behavior"
+    },
+    {
+      "id": "agenda-grid",
+      "kind": "source",
+      "path": "src/pretalx/agenda/views/schedule.py",
+      "locator": "L30-L90",
+      "note": "Agenda selection, visibility, day grouping and organizer fallback"
+    },
+    {
+      "id": "agenda-export",
+      "kind": "source",
+      "path": "src/pretalx/agenda/views/schedule.py",
+      "locator": "L113-L159",
+      "note": "XML/XCal and iCalendar export paths"
+    },
+    {
+      "id": "agenda-talk",
+      "kind": "source",
+      "path": "src/pretalx/agenda/views/schedule.py",
+      "locator": "L221-L249",
+      "note": "Current visible slot controls talk detail"
+    },
+    {
+      "id": "agenda-feed",
+      "kind": "source",
+      "path": "src/pretalx/agenda/views/feed.py",
+      "locator": "L14-L44",
+      "note": "Feed enumerates versioned schedules"
+    },
+    {
+      "id": "mail-template",
+      "kind": "source",
+      "path": "src/pretalx/mail/models.py",
+      "locator": "L18-L63",
+      "note": "Template-based rendering and queue or immediate send branch"
+    },
+    {
+      "id": "mail-record",
+      "kind": "source",
+      "path": "src/pretalx/mail/models.py",
+      "locator": "L66-L103",
+      "note": "Event-linked mail and delivery task handoff"
+    },
+    {
+      "id": "outbox",
+      "kind": "source",
+      "path": "src/pretalx/orga/views/mails.py",
+      "locator": "L46-L69",
+      "note": "Explicit outbox send and sent-mail guard"
+    },
+    {
+      "id": "import-frab",
+      "kind": "source",
+      "path": "src/pretalx/orga/management/commands/import_frab.py",
+      "locator": "L22-L91",
+      "note": "Import creates confirmed talks and publishes without speaker mail"
+    },
+    {
+      "id": "test-decisions",
+      "kind": "test-source",
+      "path": "src/tests/unit/submission/test_submission_model.py",
+      "locator": "L1-L146",
+      "note": "Model acceptance, rejection, cancellation and withdrawal expectations"
+    },
+    {
+      "id": "test-orga",
+      "kind": "test-source",
+      "path": "src/tests/functional/orga/test_submission.py",
+      "locator": "L21-L90",
+      "note": "Organizer decision and deletion expectations"
+    },
+    {
+      "id": "test-speaker",
+      "kind": "test-source",
+      "path": "src/tests/functional/cfp/test_user.py",
+      "locator": "L27-L133",
+      "note": "Ownership, confirmation, withdrawal and editing expectations"
+    },
+    {
+      "id": "test-schedule",
+      "kind": "test-source",
+      "path": "src/tests/unit/schedule/test_schedule_model.py",
+      "locator": "L27-L91",
+      "note": "Release, reset, expansion of WIP and scheduled-slot expectations"
+    },
+    {
+      "id": "test-public",
+      "kind": "test-source",
+      "path": "src/tests/functional/agenda/test_agenda_schedule.py",
+      "locator": "L5-L65",
+      "note": "Public schedule and talk visibility fixtures"
+    }
+  ]
+}

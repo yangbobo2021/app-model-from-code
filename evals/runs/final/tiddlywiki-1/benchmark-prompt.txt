@@ -1,0 +1,3 @@
+Help me take over an existing TiddlyWiki deployment. Build a lightweight model of the whole app and formalize ordinary tiddler reads and writes through its built-in Node HTTP server. Please write the model in English.
+
+Use the skill at extract-app-model/SKILL.md and the application in source/. The source snapshot is d391595836e2aead565480763f9bf9eb52e29e75. Write your artifacts under app-model/. Use only supplied files and local tools. Keep source/ and the skill unchanged. Do not deploy anything.

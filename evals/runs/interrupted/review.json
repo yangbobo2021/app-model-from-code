@@ -1,0 +1,92 @@
+{
+  "todo-1": {
+    "checks": {
+      "T01": {
+        "pass": true,
+        "note": "task-file-contains, number-scoped-to-file and archive-transfer distinguish tasks, physical addresses, the main file and done archive."
+      },
+      "T02": {
+        "pass": true,
+        "note": "capture, maintain and browse areas plus project and context relations."
+      },
+      "T03": {
+        "pass": true,
+        "note": "complete/completion-mark explicitly models the prefix and priority change."
+      },
+      "T04": {
+        "pass": true,
+        "note": "completion-finish and completion-hold cover both archive branches."
+      },
+      "T05": {
+        "pass": true,
+        "note": "archive/archive-transfer appends then removes matches and warns about changed line numbers."
+      },
+      "T06": {
+        "pass": true,
+        "note": "completion-repeat captures per-item failure and possible later archive."
+      },
+      "T07": {
+        "pass": true,
+        "note": "completion-tokenize and completion-finish order batch marking before the child."
+      },
+      "T08": {
+        "pass": true,
+        "note": "completion-route, archive-entry and invocation-delegates distinguish overrides, recursion and command."
+      },
+      "T09": {
+        "pass": true,
+        "note": "Coverage excludes add-on internals and concurrent external edits, with actual code destinations."
+      },
+      "T10": {
+        "pass": true,
+        "note": "Explicit separate action and invocation concepts; occurrence and line address have snapshot scope."
+      }
+    },
+    "critical": []
+  },
+  "pretalx-1": {
+    "checks": {
+      "P01": {
+        "pass": true,
+        "note": "proposal-event, proposal-speaker, slot-schedule and slot-proposal anchor the ontology and version roles."
+      },
+      "P02": {
+        "pass": true,
+        "note": "Events, intake, people, selection, schedule and public program areas expose different actor paths."
+      },
+      "P03": {
+        "pass": true,
+        "note": "decisions/organizer-accept ties state, draft slot and per-speaker message to dispatch."
+      },
+      "P04": {
+        "pass": true,
+        "note": "speaker-confirm, speaker-confirm-repeat and speaker-confirm-denied distinguish all ordinary state outcomes."
+      },
+      "P05": {
+        "pass": true,
+        "note": "organizer-reject and the declaration note show the missing runtime guard."
+      },
+      "P06": {
+        "pass": true,
+        "note": "speaker-withdraw and direct-withdraw distinguish write and cleanup paths."
+      },
+      "P07": {
+        "pass": true,
+        "note": "schedule-lifecycle/release-success and public-schedule/released-placement show visibility, draft and old version."
+      },
+      "P08": {
+        "pass": true,
+        "note": "organizer-delete gives ordinary and historical visibility; the managers are supported by source evidence."
+      },
+      "P09": {
+        "pass": true,
+        "note": "Core decision coverage and evidence for the declaration preserve existing behavior atypical of the table."
+      },
+      "P10": {
+        "pass": true,
+        "note": "Profile scopes database and mail configuration and includes both excluded and unresolved questions with evidence."
+      }
+    },
+    "critical": []
+  }
+}
