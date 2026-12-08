@@ -1,0 +1,89 @@
+{
+  "findings": {
+    "location": {
+      "reasons": [
+        "line-moved"
+      ],
+      "same_target_sha256": true,
+      "before": [
+        41,
+        42
+      ],
+      "after": [
+        43,
+        44
+      ],
+      "affected": [
+        "concept:tiddler",
+        "rule:http-reads/missing-title",
+        "workflow:http-reads"
+      ],
+      "reviewed_refresh_passed": true
+    },
+    "nearby_change": {
+      "reasons": [
+        "nearby-context-changed"
+      ],
+      "affected": [
+        "rule:http-reads/collection-projection",
+        "workflow:http-reads"
+      ],
+      "same_target_sha256": true
+    },
+    "entry_added": {
+      "reasons": [
+        "entry-inventory-changed"
+      ],
+      "affected": [
+        "workflow:http-reads"
+      ],
+      "patterns_before": [
+        "core-server/server/routes/*.js"
+      ],
+      "patterns_after": [
+        "core-server/server/routes/*.js"
+      ],
+      "files_added": [
+        "core-server/server/routes/app-model-read.js"
+      ],
+      "files_removed": [],
+      "files_changed": []
+    }
+  },
+  "runtime": {
+    "baseline": {
+      "missing_title": 404,
+      "listed_text": null,
+      "alias_status": 404
+    },
+    "moved": {
+      "missing_title": 404,
+      "listed_text": null,
+      "alias_status": 404
+    },
+    "nearby_change": {
+      "missing_title": 404,
+      "listed_text": "Witness text",
+      "alias_status": 404
+    },
+    "entry_added": {
+      "missing_title": 404,
+      "listed_text": null,
+      "alias_status": 200
+    }
+  },
+  "performance": {
+    "evidence_references": 82,
+    "with_entry_inventory": true,
+    "clean": {
+      "checks": 15,
+      "median_ms": 47.94,
+      "max_ms": 83.33
+    },
+    "changed": {
+      "checks": 15,
+      "median_ms": 45.6,
+      "max_ms": 86.18
+    }
+  }
+}

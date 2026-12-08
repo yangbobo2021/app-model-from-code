@@ -27,4 +27,8 @@ Name the versions, inputs, entry points, and business questions each workflow co
 
 Review the map against the entry points and the formal rules against their cited code. Try an adjacent input or a second official entry that would disprove any material guard, relationship bound, or no-effect claim. Use existing tests or run a small, isolated smoke trace when practical and record exactly what ran. Mark static analysis and observed execution independently. Run the bundled check before handing off. Use `--markdown` to derive a readable view from the same model. It checks shape, references and source locations, while behavioral accuracy depends on the evidence.
 
-When answering questions from an existing model, check revision and scope first. Answer the supported part from the model. For the rest, follow the code anchors and trace from the real entry. Say what remains unverified if the code, configuration or runtime evidence is unavailable.
+## Keep evidence current
+
+For a maintained model, attach source evidence for gates and callers that can change the rule without editing its main implementation. Track the real registration files or discovery directories for workflows that claim coverage of a set of entry points. Record an accepted baseline in `source-references.json` alongside the model. [Reference maintenance](references/reference-maintenance.md) gives the command and review protocol.
+
+When answering from an existing model, check the revision and recorded references first. Treat each reported change, including a line move, as a reason to inspect the source diff and relevant surrounding code. Check changed inventory entries for new or removed behavior. Update the model or its line locator as needed. Refresh the baseline only after accounting for every finding. For questions outside the checked scope or on an unreviewed rule, trace from the actual entry point and state what remains unverified.

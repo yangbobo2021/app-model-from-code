@@ -61,27 +61,37 @@ def references(payload, field, valid, at, minimum=1):
             f'{at}.{field}: expected {minimum} or more valid references')
 
 
-def check_location(anchor, source, cache):
-    name = anchor['path']
+def source_path(source, name):
     relative = PurePosixPath(name)
     require(not relative.is_absolute() and '..' not in relative.parts and '\\' not in name,
-            f"{anchor['id']}: source path must be repository-relative")
+            f'{name}: source path must be repository-relative')
     path = (source / name).resolve()
     try:
         path.relative_to(source)
     except ValueError as exc:
-        raise ValueError(f"{anchor['id']}: source path leaves the root") from exc
+        raise ValueError(f'{name}: source path leaves the root') from exc
+    return path
+
+
+def line_range(locator):
+    span = re.fullmatch(r'L(\d+)(?:-L(\d+))?', locator)
+    return (int(span[1]), int(span[2] or span[1])) if span else None
+
+
+def check_location(anchor, source, cache):
+    name = anchor['path']
+    path = source_path(source, name)
     if path not in cache:
         require(path.is_file(), f"{anchor['id']}: source file missing: {name}")
         cache[path] = path.read_text(encoding='utf-8', errors='replace')
     text = cache[path]
-    loc = anchor['locator']
-    span = re.fullmatch(r'L(\d+)(?:-L(\d+))?', loc)
+    locator = anchor['locator']
+    span = line_range(locator)
     if span:
-        first, last = int(span[1]), int(span[2] or span[1])
-        require(1 <= first <= last <= len(text.splitlines()), f"{anchor['id']}: invalid line range {loc}")
+        first, last = span
+        require(1 <= first <= last <= len(text.splitlines()), f"{anchor['id']}: invalid line range {locator}")
     else:
-        require(loc in text, f"{anchor['id']}: token {loc!r} was not found in {name}")
+        require(locator in text, f"{anchor['id']}: token {locator!r} was not found in {name}")
 
 
 def validate(model, source):

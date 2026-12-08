@@ -11,10 +11,10 @@ Use `app-model.json` as the primary artifact. The model describes a fixed source
 | Every `concepts[]` | `id`, `name`, `kind`, `meaning`, `evidence` |
 | Every `relations[]` | `id`, `from`, `to`, `relationship`, `cardinality`, `evidence` |
 | Every `workflows[]` | `id`, `name`, `form`, `concepts`, `coverage`, `columns`, `rows` |
-| Every `workflows[].coverage` | `status`, `entrypoints`, `answerable`, `excluded`, `unresolved` |
+| Every `workflows[].coverage` | `status`, `entrypoints`, `answerable`, `excluded`, `unresolved`. Optional `entry_inventory` watches registration files. |
 | Every `excluded[]` or `unresolved[]` item | `question`, `inspect` |
 | Every `rows[]` | `id`, `cells`, `evidence` |
-| Every `evidence[]` | `id`, `kind`, `path`, `locator`, `note` |
+| Every `evidence[]` | `id`, `kind`, `path`, `locator`, `note`. Optional `context` links related evidence, and `markers` track an edited range. |
 
 Strings are nonempty. `evidence`, `entrypoints`, and `inspect` inside other objects are arrays of evidence IDs. `workflows[].concepts` and the endpoints of a relation use concept IDs. IDs are unique within each object collection. Give `cardinality` as `{ "targets_per_source": "1|0..1|0..*|1..*|unknown", "sources_per_target": "…" }` using one value for each direction. An example is one submission per schedule slot and zero or more slots per submission across versions. Bounds describe instances of the stated concepts. For example, one command invocation can use one configuration even though the command definition can be run under many configurations. State temporal and identity scopes with the relation and qualify defaults; use actual constraints and entry behavior to verify both directions. Use `unknown` when the source does not establish a bound.
 
@@ -44,3 +44,5 @@ To check and render the result:
 python3 /path/to/extract-app-model/scripts/check_model.py app-model/app-model.json \
   --source /path/to/app --markdown app-model/APP-MODEL.md
 ```
+
+[Reference maintenance](reference-maintenance.md) describes the optional tracking fields and the auditable baseline and refresh routine.

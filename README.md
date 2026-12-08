@@ -10,9 +10,13 @@ Clone the repository and place `skills/extract-app-model/` in your agent's skill
 
 The outputs are `app-model.json` and its generated `APP-MODEL.md` view. The Python checker validates structure, evidence locations and cross-references. To check whether rules describe the actual app, compare them with the source, tests and narrow runtime probes.
 
+### Maintain source references
+
+Record a source-reference ledger with a reviewed model and run the same check after source changes. It lists affected rules when lines move, code or nearby context changes, a linked source reference changes, or an entry inventory gains a new file. Refresh takes an explicit review report. [Command and review workflow](skills/extract-app-model/references/reference-maintenance.md)
+
 ## Evaluation
 
-The Skill was exercised on four real projects with different code structures. See the [results](evals/REPORT.md), [rubric](evals/cases.json), and [replay instructions](evals/RUN.md).
+The Skill was exercised on four real projects with different code structures. See the [results](evals/REPORT.md), [rubric](evals/cases.json), and [replay instructions](evals/RUN.md). The [reference-change validation](evals/REFERENCE-CHANGES.md) exercises the maintenance workflow against real app behavior.
 
 <details>
 <summary>中文使用说明</summary>
